@@ -1,0 +1,273 @@
+/* Keyframe Animations & Transitions */
+
+/* Clockwise Rotation */
+@keyframes rotate-clockwise {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+/* Counter-Clockwise Rotation */
+@keyframes rotate-counter {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(-360deg);
+  }
+}
+
+/* Biometric Laser Scanner */
+@keyframes scan-laser {
+  0% {
+    top: 0%;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    top: 100%;
+    opacity: 0;
+  }
+}
+
+/* Core Pulsing Glow */
+@keyframes pulse-core {
+  0% {
+    box-shadow: inset 0 0 15px rgba(255, 64, 129, 0.2), var(--glow-pink);
+    transform: scale(1);
+  }
+  100% {
+    box-shadow: inset 0 0 35px rgba(255, 64, 129, 0.5), 0 0 25px rgba(255, 64, 129, 0.7);
+    transform: scale(0.96);
+  }
+}
+
+/* Opacity Pulsing */
+@keyframes pulse-opacity {
+  0% {
+    opacity: 0.3;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* Corrupted State Badge Pulse */
+@keyframes pulse-border-corrupted {
+  0% {
+    border-color: rgba(244, 63, 94, 0.2);
+    box-shadow: 0 0 4px rgba(244, 63, 94, 0.1);
+  }
+  100% {
+    border-color: rgba(244, 63, 94, 0.7);
+    box-shadow: 0 0 12px rgba(244, 63, 94, 0.3);
+  }
+}
+
+/* Corrupted Signal Waves Glitch */
+@keyframes glitch-wave {
+  0%, 100% {
+    transform: translateY(0) scaleY(1);
+    opacity: 0.7;
+    filter: hue-rotate(0deg);
+  }
+  10% {
+    transform: translateY(-3px) scaleY(1.2) skewX(2deg);
+    opacity: 0.5;
+  }
+  30% {
+    transform: translateY(2px) scaleY(0.8) skewX(-3deg);
+    opacity: 0.9;
+    filter: hue-rotate(15deg);
+  }
+  50% {
+    transform: translateY(-4px) scaleY(1.4) skewX(5deg);
+    opacity: 0.3;
+  }
+  70% {
+    transform: translateY(1px) scaleY(0.9) skewX(0deg);
+    opacity: 0.8;
+  }
+  90% {
+    transform: translateY(-2px) scaleY(1.1) skewX(-2deg);
+    opacity: 0.4;
+    filter: hue-rotate(-10deg);
+  }
+}
+
+/* Stable Signal Wave Animation */
+@keyframes clean-wave {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+/* Floating Constellation Shards */
+@keyframes float-slow-y {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes float-slow-x {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(-6px);
+  }
+}
+
+.float-y-1 {
+  animation: float-slow-y 6s cubic-bezier(0.25, 0.46, 0.45, 0.94) infinite alternate;
+  will-change: transform;
+}
+
+.float-y-2 {
+  animation: float-slow-y 8s cubic-bezier(0.25, 0.46, 0.45, 0.94) infinite alternate;
+  animation-delay: -2s;
+  will-change: transform;
+}
+
+.float-y-3 {
+  animation: float-slow-y 7s cubic-bezier(0.25, 0.46, 0.45, 0.94) infinite alternate;
+  animation-delay: -4s;
+  will-change: transform;
+}
+
+.float-y-4 {
+  animation: float-slow-y 9s cubic-bezier(0.25, 0.46, 0.45, 0.94) infinite alternate;
+  animation-delay: -1s;
+  will-change: transform;
+}
+
+/* Cinematic text glitch effect */
+.glitch-text {
+  position: relative;
+  display: inline-block;
+}
+
+.glitch-text::before,
+.glitch-text::after {
+  content: attr(data-text);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+}
+
+.glitch-text::before {
+  left: 2px;
+  text-shadow: -1px 0 var(--color-accent);
+  clip: rect(44px, 450px, 56px, 0);
+  animation: glitch-anim-1 5s infinite linear alternate-reverse;
+}
+
+.glitch-text::after {
+  left: -2px;
+  text-shadow: -1px 0 var(--color-secondary);
+  clip: rect(85px, 450px, 140px, 0);
+  animation: glitch-anim-2 5s infinite linear alternate-reverse;
+}
+
+@keyframes glitch-anim-1 {
+  0% {
+    clip: rect(15px, 9999px, 66px, 0);
+  }
+  10% {
+    clip: rect(34px, 9999px, 55px, 0);
+  }
+  20% {
+    clip: rect(81px, 9999px, 92px, 0);
+  }
+  30% {
+    clip: rect(12px, 9999px, 42px, 0);
+  }
+  40% {
+    clip: rect(76px, 9999px, 110px, 0);
+  }
+  50% {
+    clip: rect(3px, 9999px, 20px, 0);
+  }
+  60% {
+    clip: rect(115px, 9999px, 130px, 0);
+  }
+  70% {
+    clip: rect(56px, 9999px, 80px, 0);
+  }
+  80% {
+    clip: rect(98px, 9999px, 120px, 0);
+  }
+  90% {
+    clip: rect(25px, 9999px, 45px, 0);
+  }
+  100% {
+    clip: rect(70px, 9999px, 105px, 0);
+  }
+}
+
+@keyframes glitch-anim-2 {
+  0% {
+    clip: rect(65px, 9999px, 115px, 0);
+  }
+  10% {
+    clip: rect(5px, 9999px, 45px, 0);
+  }
+  20% {
+    clip: rect(98px, 9999px, 150px, 0);
+  }
+  30% {
+    clip: rect(44px, 9999px, 85px, 0);
+  }
+  40% {
+    clip: rect(12px, 9999px, 60px, 0);
+  }
+  50% {
+    clip: rect(82px, 9999px, 122px, 0);
+  }
+  60% {
+    clip: rect(30px, 9999px, 75px, 0);
+  }
+  70% {
+    clip: rect(110px, 9999px, 140px, 0);
+  }
+  80% {
+    clip: rect(5px, 9999px, 25px, 0);
+  }
+  90% {
+    clip: rect(75px, 9999px, 105px, 0);
+  }
+  100% {
+    clip: rect(40px, 9999px, 90px, 0);
+  }
+}
+
+/* Ambient glow pulsation behind dashboard panels */
+.radial-pulse-glow {
+  animation: bg-pulse-glow 10s ease-in-out infinite alternate;
+}
+
+@keyframes bg-pulse-glow {
+  0% {
+    filter: drop-shadow(0 0 10px rgba(156, 39, 176, 0.1)) drop-shadow(0 0 20px rgba(0, 188, 212, 0.05));
+  }
+  100% {
+    filter: drop-shadow(0 0 25px rgba(156, 39, 176, 0.2)) drop-shadow(0 0 35px rgba(0, 188, 212, 0.15));
+  }
+}

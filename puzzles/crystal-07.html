@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PROJECT: REMEMBER // Memory Fragment</title>
+
+  <!-- Shared design tokens + fonts -->
+  <link rel="stylesheet" href="../css/theme.css">
+  <!-- Shared components (glow-button, glass-panel, etc.) -->
+  <link rel="stylesheet" href="../css/components.css">
+  <!-- Shared animation keyframes -->
+  <link rel="stylesheet" href="../css/animations.css">
+  <!-- Puzzle-specific layout & states -->
+  <link rel="stylesheet" href="../css/puzzle.css">
+
+  <!-- FontAwesome (lock / key icons) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    /* Absolute center page layout */
+    .puzzle-page {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      width: 100%;
+      text-align: center;
+      padding: 2rem;
+      position: relative;
+    }
+
+    /* Override standard template displays */
+    .puzzle-crystal-preview,
+    .puzzle-subtitle,
+    .puzzle-clue-panel,
+    .puzzle-actions,
+    .puzzle-feedback {
+      display: none !important;
+    }
+
+    /* Fixed bottom-right password input */
+    .puzzle-input-wrap-fixed {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      width: 280px;
+      z-index: 100;
+      margin-bottom: 0;
+    }
+
+    /* Elegant Audio Player container */
+    .audio-player-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 18px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: var(--glass-shadow);
+      padding: 2rem;
+      width: 100%;
+      max-width: 480px;
+      margin-top: 1.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .audio-player-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(14, 165, 233, 0.8), transparent);
+    }
+    
+    .player-header {
+      font-family: var(--font-tech);
+      font-size: 0.65rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(14, 165, 233, 0.7);
+      margin-bottom: 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+    .player-header::before {
+      content: '';
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(14, 165, 233, 0.7);
+      box-shadow: 0 0 6px rgba(14, 165, 233, 0.5);
+    }
+
+    /* Elegant HTML5 Audio controller styling */
+    .native-audio {
+      width: 100%;
+      outline: none;
+      filter: hue-rotate(180deg) brightness(0.85); /* Sky blue tint matching index 7 */
+      border-radius: 8px;
+    }
+
+    .audio-download-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 1.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--text-dim);
+      letter-spacing: 0.08em;
+      text-decoration: none;
+      text-transform: uppercase;
+      transition: color var(--transition-fast);
+      cursor: pointer;
+    }
+    .audio-download-link:hover {
+      color: rgba(14, 165, 233, 0.8);
+    }
+
+    /* Timed Hint (top-right corner) */
+    .timed-hint {
+      position: fixed;
+      top: 5.5rem;
+      right: 2rem;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--color-corrupted);
+      letter-spacing: 0.05em;
+      opacity: 0;
+      transition: opacity 1s ease;
+      z-index: 50;
+      text-shadow: 0 0 10px rgba(244, 63, 94, 0.3);
+    }
+    .timed-hint.visible {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============================================================
+       PUZZLE CONFIGURATION — Crystal VIII (Index 7)
+       ============================================================ -->
+  <script>
+    window.PUZZLE_CONFIG = {
+      crystalIndex: 7,
+      crystalRgb: '14,165,233', // Sky Blue
+      title:    'The Voice Note',
+      subtitle: '',
+      clue: '',
+      answer: '5 PM', // Will use script verification to match '5 PM' or '5PM' case-insensitively
+      hint: null,
+      restoredBefore: 7,
+      redirectUrl: '../index.html',
+      redirectDelay: 3500,
+      nextHint: 'Rearrange.',
+    };
+  </script>
+
+  <!-- Atmospheric background -->
+  <canvas id="particle-canvas"></canvas>
+  <div class="puzzle-vignette" aria-hidden="true"></div>
+  <div id="cursor-glow"></div>
+
+  <!-- Top Navigation -->
+  <nav class="puzzle-nav" role="navigation" aria-label="Puzzle navigation">
+    <button class="puzzle-nav-back" id="puzzle-back-btn" aria-label="Return to Memory Core">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <polyline points="15 18 9 12 15 6"></polyline>
+      </svg>
+      Memory Core
+    </button>
+    <div class="puzzle-nav-progress" aria-label="Progress">
+      <div class="puzzle-nav-progress-pips" id="progress-pips" aria-hidden="true"></div>
+      <span class="puzzle-nav-label" id="progress-label"></span>
+    </div>
+  </nav>
+
+  <!-- Timed warning message (top-right corner) -->
+  <div class="timed-hint" id="timed-warning">// somethings missing</div>
+
+  <!-- Main interactive page -->
+  <main class="puzzle-page" id="puzzle-page" role="main">
+    
+    <div class="audio-player-card">
+      <div class="player-header">Atmospheric Transmission</div>
+      
+      <!-- Native audio player supporting play, pause, replay, seek -->
+      <audio
+        class="native-audio"
+        id="puzzle-audio"
+        controls
+        preload="metadata"
+        aria-label="Encrypted voice recording"
+      >
+        <source src="../images/awaz.mp3" type="audio/mpeg">
+        Your browser does not support the audio element.
+      </audio>
+
+      <!-- Direct download button -->
+      <a class="audio-download-link" href="../images/awaz.mp3" download="transmission.mp3">
+        <i class="fa-solid fa-download"></i>
+        Download Transmission
+      </a>
+    </div>
+
+    <!-- Hidden compatibility controls -->
+    <div style="display:none;">
+      <button id="puzzle-submit-btn">Submit</button>
+      <div id="puzzle-feedback"></div>
+    </div>
+
+    <!-- Password Input (Fixed in bottom-right corner) -->
+    <div class="puzzle-input-wrap puzzle-input-wrap-fixed" id="puzzle-input-wrap">
+      <input
+        type="password"
+        class="puzzle-input"
+        id="puzzle-input"
+        placeholder="Enter the decryption key…"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        aria-label="Decryption key input"
+      >
+      <i class="fa-solid fa-key puzzle-input-icon" id="input-icon" aria-hidden="true"></i>
+    </div>
+  </main>
+
+  <!-- Unlock Success Overlay -->
+  <div class="puzzle-unlock-overlay" id="puzzle-unlock-overlay" aria-hidden="true" role="dialog" aria-label="Memory fragment unlocked" aria-modal="true">
+    <div class="unlock-burst" aria-hidden="true"></div>
+    <div class="unlock-burst unlock-burst-2" aria-hidden="true"></div>
+    <div class="unlock-gem" id="unlock-gem" aria-hidden="true"></div>
+    <p class="unlock-title text-tech" id="unlock-title">Access Granted</p>
+    <p class="unlock-subtitle text-title" id="unlock-subtitle"></p>
+    <p class="unlock-next-hint text-mono" id="unlock-next-hint" style="font-size:0.62rem;color:rgba(14, 165, 233, 0.6);letter-spacing:0.1em;margin-top:0.5rem;font-style:italic;opacity:0;transition:opacity 1s ease;"></p>
+    <p class="unlock-redirect text-mono" id="unlock-redirect"></p>
+  </div>
+
+  <script src="../js/sound.js"></script>
+  <script src="../js/particles.js"></script>
+  <script src="../js/puzzle.js"></script>
+
+  <!-- Custom submit intercept for both answers '5 PM' and '5PM' case-insensitively, and 10 min check -->
+  <script>
+    (function() {
+      const inputEl = document.getElementById('puzzle-input');
+      const warningEl = document.getElementById('timed-warning');
+
+      // 10-minute warning (10 mins = 600,000ms)
+      setTimeout(() => {
+        if (warningEl) warningEl.classList.add('visible');
+      }, 600000);
+
+      if (inputEl) {
+        inputEl.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            const rawVal = inputEl.value;
+            const cleanVal = rawVal.trim().toLowerCase();
+
+            // Override/redirect validation to support both "5 pm" and "5pm"
+            if (cleanVal === '5pm' || cleanVal === '5 pm') {
+              // Set configuration answer dynamically to match for puzzle.js engine
+              window.PUZZLE_CONFIG.answer = rawVal.trim();
+            }
+          }
+        });
+      }
+
+      document.addEventListener('puzzle:solved', () => {
+        const el = document.getElementById('unlock-next-hint');
+        const cfg = window.PUZZLE_CONFIG;
+        if (el && cfg && cfg.nextHint) {
+          setTimeout(() => {
+            el.textContent = '// ' + cfg.nextHint;
+            el.style.opacity = '1';
+          }, 1800);
+        }
+      });
+    })();
+  </script>
+
+</body>
+</html>

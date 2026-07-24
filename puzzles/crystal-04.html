@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PROJECT: REMEMBER // Memory Fragment V</title>
+
+  <link rel="stylesheet" href="../css/theme.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/animations.css">
+  <link rel="stylesheet" href="../css/puzzle.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    /* ── Layout ──────────────────────────────────────────── */
+    .puzzle-page {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      width: 100%;
+      text-align: center;
+      padding: 2rem;
+      position: relative;
+    }
+
+    /* Hide default puzzle template chrome */
+    .puzzle-crystal-preview,
+    .puzzle-subtitle,
+    .puzzle-clue-panel,
+    .puzzle-actions,
+    .puzzle-feedback {
+      display: none !important;
+    }
+
+    /* ── Password input — fixed bottom-right ─────────────── */
+    .fixed-bottom-right {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      width: 280px;
+      z-index: 200;
+    }
+
+    /* ── Scene 1 wrapper ─────────────────────────────────── */
+    #scene-one {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2.5rem;
+      transition: opacity 1.2s ease;
+    }
+    #scene-one.fading {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Decorative corner accents */
+    .corner-accent {
+      position: fixed;
+      width: 60px;
+      height: 60px;
+      opacity: 0.18;
+      pointer-events: none;
+    }
+    .corner-accent.tl { top: 1.5rem; left: 1.5rem; border-top: 2px solid #6366f1; border-left: 2px solid #6366f1; }
+    .corner-accent.tr { top: 1.5rem; right: 1.5rem; border-top: 2px solid #6366f1; border-right: 2px solid #6366f1; }
+    .corner-accent.bl { bottom: 1.5rem; left: 1.5rem; border-bottom: 2px solid #6366f1; border-left: 2px solid #6366f1; }
+    .corner-accent.br-dec { bottom: 1.5rem; left: 1.5rem; /* unused position */ }
+
+    /* Horizontal rule decorations */
+    .crystal-label {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.3em;
+      color: rgba(99, 102, 241, 0.4);
+      text-transform: uppercase;
+      margin-bottom: -1rem;
+    }
+
+    /* ── Action buttons ──────────────────────────────────── */
+    .action-buttons {
+      display: flex;
+      gap: 2rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .v5-btn {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      padding: 1rem 2.5rem;
+      border-radius: 6px;
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      background: rgba(99, 102, 241, 0.08);
+      color: rgba(99, 102, 241, 0.85);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.3s, background 0.3s, box-shadow 0.3s, color 0.3s;
+    }
+    .v5-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at center, rgba(99,102,241,0.15) 0%, transparent 70%);
+      opacity: 0;
+      transition: opacity 0.4s;
+    }
+    .v5-btn:hover {
+      border-color: rgba(99, 102, 241, 0.7);
+      background: rgba(99, 102, 241, 0.14);
+      box-shadow: 0 0 20px rgba(99, 102, 241, 0.25);
+      color: rgba(150, 152, 255, 1);
+    }
+    .v5-btn:hover::before { opacity: 1; }
+    .v5-btn:active { transform: scale(0.97); }
+
+    .v5-btn.calibrate {
+      border-color: rgba(236, 72, 153, 0.35);
+      background: rgba(236, 72, 153, 0.08);
+      color: rgba(236, 72, 153, 0.85);
+    }
+    .v5-btn.calibrate::before {
+      background: radial-gradient(ellipse at center, rgba(236,72,153,0.15) 0%, transparent 70%);
+    }
+    .v5-btn.calibrate:hover {
+      border-color: rgba(236, 72, 153, 0.7);
+      background: rgba(236, 72, 153, 0.14);
+      box-shadow: 0 0 20px rgba(236, 72, 153, 0.25);
+      color: rgba(255, 130, 190, 1);
+    }
+
+    /* ── Ambient status message ──────────────────────────── */
+    #ambient-msg {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      color: rgba(160, 160, 200, 0.55);
+      min-height: 1.4rem;
+      transition: opacity 0.35s ease;
+    }
+    #ambient-msg.flash-out { opacity: 0; }
+
+    /* Decorative scanline / separator */
+    .scene-sep {
+      width: 200px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(99,102,241,0.3), transparent);
+    }
+
+    /* ── Patience reveal ─────────────────────────────────── */
+    #patience-reveal {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 1.8s ease;
+      z-index: 10;
+    }
+    #patience-reveal.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    #patience-reveal-text {
+      font-family: var(--font-title);
+      font-size: clamp(3.5rem, 12vw, 7rem);
+      font-weight: 200;
+      letter-spacing: 0.12em;
+      color: rgba(99, 102, 241, 0.92);
+      text-shadow:
+        0 0 40px rgba(99, 102, 241, 0.6),
+        0 0 80px rgba(99, 102, 241, 0.3);
+      user-select: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============================================================
+       PUZZLE CONFIG — Crystal V (index 4)
+       ============================================================ -->
+  <script>
+    window.PUZZLE_CONFIG = {
+      crystalIndex: 4,
+      crystalRgb: '99,102,241',
+      title: '',
+      subtitle: '',
+      clue: '',
+      answer: 'CR<3',
+      hint: null,
+      restoredBefore: 4,
+      redirectUrl: '../index.html',
+      redirectDelay: 3500,
+      nextHint: 'Disappear.',
+    };
+  </script>
+
+  <!-- Atmospheric background -->
+  <canvas id="particle-canvas"></canvas>
+  <div class="puzzle-vignette" aria-hidden="true"></div>
+  <div id="cursor-glow"></div>
+
+  <!-- Corner accent decorations -->
+  <div class="corner-accent tl"></div>
+  <div class="corner-accent tr"></div>
+  <div class="corner-accent bl"></div>
+
+  <!-- Top Navigation -->
+  <nav class="puzzle-nav" role="navigation" aria-label="Puzzle navigation">
+    <button class="puzzle-nav-back" id="puzzle-back-btn" aria-label="Return to Memory Core">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      Memory Core
+    </button>
+    <div class="puzzle-nav-progress" aria-label="Progress">
+      <div class="puzzle-nav-progress-pips" id="progress-pips" aria-hidden="true"></div>
+      <span class="puzzle-nav-label" id="progress-label"></span>
+    </div>
+  </nav>
+
+  <!-- ── Main Content ────────────────────────────────────────── -->
+  <main class="puzzle-page" id="puzzle-page" role="main">
+
+    <!-- Scene 1: the only thing visible initially -->
+    <div id="scene-one">
+      <p class="crystal-label">// Memory Fragment V — Initiating</p>
+
+      <div class="scene-sep"></div>
+
+      <div class="action-buttons">
+        <button class="v5-btn" id="btn-sync">SYNCHRONIZE</button>
+        <button class="v5-btn calibrate" id="btn-cal">CALIBRATE</button>
+      </div>
+
+      <div id="ambient-msg"></div>
+
+      <div class="scene-sep"></div>
+    </div>
+
+    <!-- Scene 2: patience reveal (built dynamically — no answer in source) -->
+    <div id="patience-reveal" aria-hidden="true">
+      <span id="patience-reveal-text"></span>
+    </div>
+
+    <!-- Hidden submit / feedback elements required by puzzle.js -->
+    <div style="display:none;">
+      <button id="puzzle-submit-btn">Submit</button>
+      <div id="puzzle-feedback"></div>
+    </div>
+
+    <!-- Password input — fixed bottom-right -->
+    <div class="fixed-bottom-right puzzle-input-wrap" id="puzzle-input-wrap">
+      <input
+        type="password"
+        class="puzzle-input"
+        id="puzzle-input"
+        placeholder="Enter the decryption key…"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        aria-label="Decryption key input"
+      >
+      <i class="fa-solid fa-key puzzle-input-icon" id="input-icon" aria-hidden="true"></i>
+    </div>
+
+  </main>
+
+  <!-- Unlock Success Overlay -->
+  <div class="puzzle-unlock-overlay" id="puzzle-unlock-overlay" aria-hidden="true" role="dialog" aria-label="Memory fragment unlocked" aria-modal="true">
+    <div class="unlock-burst" aria-hidden="true"></div>
+    <div class="unlock-burst unlock-burst-2" aria-hidden="true"></div>
+    <div class="unlock-gem" id="unlock-gem" aria-hidden="true"></div>
+    <p class="unlock-title text-tech" id="unlock-title">Access Granted</p>
+    <p class="unlock-subtitle text-title" id="unlock-subtitle"></p>
+    <p class="unlock-next-hint text-mono" id="unlock-next-hint"
+       style="font-size:0.62rem;color:rgba(99,102,241,0.6);letter-spacing:0.1em;margin-top:0.5rem;font-style:italic;opacity:0;transition:opacity 1s ease;"></p>
+    <p class="unlock-redirect text-mono" id="unlock-redirect"></p>
+  </div>
+
+  <script src="../js/sound.js"></script>
+  <script src="../js/particles.js"></script>
+  <script src="../js/puzzle.js"></script>
+
+  <!-- ── Puzzle-specific controller ─────────────────────────── -->
+  <script>
+  (function () {
+
+    /* ── Ambient messages (mystery only, no answer) ── */
+    const AMBIENT = [
+      'Synchronization Failed.',
+      'Searching...',
+      'No response.',
+      'Signal Lost.',
+      'Calibration Incomplete.',
+      'Waiting...',
+      'Nothing detected.',
+      'Connection timed out.',
+      'Re-aligning sequence...',
+      'Interference detected.',
+    ];
+
+    let lastMsg = '';
+    function showAmbient() {
+      const ambientMsg = document.getElementById('ambient-msg');
+      if (!ambientMsg) return;
+
+      let msg;
+      do { msg = AMBIENT[Math.floor(Math.random() * AMBIENT.length)]; }
+      while (msg === lastMsg);
+      lastMsg = msg;
+
+      ambientMsg.classList.add('flash-out');
+      setTimeout(() => {
+        ambientMsg.textContent = msg;
+        ambientMsg.classList.remove('flash-out');
+      }, 350);
+
+      if (window.SoundManager) window.SoundManager.playClick();
+    }
+
+    const btnSync = document.getElementById('btn-sync');
+    const btnCal  = document.getElementById('btn-cal');
+    if (btnSync) btnSync.addEventListener('click', showAmbient);
+    if (btnCal)  btnCal.addEventListener('click',  showAmbient);
+
+    /* ── Patience timer — 60 s from when script runs ── */
+    const PATIENCE_MS = 60000;
+
+    function triggerReveal() {
+      /* Re-query elements at reveal time — avoids stale closures in SPA context */
+      const sceneOne       = document.getElementById('scene-one');
+      const patienceReveal = document.getElementById('patience-reveal');
+      const revealText     = document.getElementById('patience-reveal-text');
+
+      if (!patienceReveal || !revealText) {
+        /* Elements gone (user navigated away) — abort silently */
+        return;
+      }
+
+      /* 1. Fade out scene-one */
+      if (sceneOne) {
+        sceneOne.classList.add('fading');
+      }
+
+      /* 2. After scene fades, inject answer text and show it */
+      setTimeout(() => {
+        if (sceneOne) sceneOne.style.display = 'none';
+
+        /* Build the answer dynamically so it never exists in static markup */
+        const cfg = window.PUZZLE_CONFIG;
+        const ans = (cfg && cfg.answer) ? cfg.answer : 'CR<3';
+
+        revealText.textContent = ans;
+        patienceReveal.setAttribute('aria-hidden', 'false');
+        patienceReveal.classList.add('visible');
+      }, 1200);
+    }
+
+    setTimeout(triggerReveal, PATIENCE_MS);
+
+  })();
+  </script>
+
+</body>
+</html>

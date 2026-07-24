@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PROJECT: REMEMBER // Memory Fragment</title>
+
+  <!-- Shared design tokens + fonts -->
+  <link rel="stylesheet" href="../css/theme.css">
+  <!-- Shared components (glow-button, glass-panel, etc.) -->
+  <link rel="stylesheet" href="../css/components.css">
+  <!-- Shared animation keyframes -->
+  <link rel="stylesheet" href="../css/animations.css">
+  <!-- Puzzle-specific layout & states -->
+  <link rel="stylesheet" href="../css/puzzle.css">
+
+  <!-- FontAwesome (lock / key icons) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    /* Absolute center page layout */
+    .puzzle-page {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      width: 100%;
+      text-align: center;
+      padding: 2rem;
+    }
+
+    /* Override standard template displays */
+    .puzzle-crystal-preview,
+    .puzzle-subtitle,
+    .puzzle-clue-panel,
+    .puzzle-actions,
+    .puzzle-feedback {
+      display: none !important;
+    }
+
+    /* Google Maps style icon styling */
+    .maps-icon {
+      font-size: 3.5rem;
+      color: rgba(34, 211, 238, 0.85);
+      /* Light Cyan color matching index 9 */
+      margin-bottom: 1.5rem;
+      filter: drop-shadow(0 0 15px rgba(34, 211, 238, 0.4));
+      animation: maps-pulse 2.5s ease-in-out infinite alternate;
+    }
+
+    @keyframes maps-pulse {
+      0% {
+        transform: scale(1);
+        filter: drop-shadow(0 0 10px rgba(34, 211, 238, 0.25));
+      }
+
+      100% {
+        transform: scale(1.05);
+        filter: drop-shadow(0 0 20px rgba(34, 211, 238, 0.5));
+      }
+    }
+
+    /* Clue Text styling */
+    .puzzle-title {
+      font-family: var(--font-title);
+      font-size: clamp(1.2rem, 3.5vw, 1.8rem);
+      font-weight: 300;
+      color: var(--text-main);
+      background: none !important;
+      -webkit-text-fill-color: initial !important;
+      text-shadow: 0 0 15px rgba(255, 255, 255, 0.15);
+      margin-bottom: 2.5rem;
+      letter-spacing: 0.05em;
+    }
+
+    /* Centered Password Input Card */
+    .puzzle-input-wrap-centered {
+      width: 100%;
+      max-width: 320px;
+      margin: 0 auto;
+      position: relative;
+    }
+
+    /* Small Hint below input */
+    .maps-hint {
+      margin-top: 1.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      letter-spacing: 0.12em;
+      text-transform: lowercase;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ============================================================
+       PUZZLE CONFIGURATION — Crystal X (Index 9)
+       ============================================================ -->
+  <script>
+    window.PUZZLE_CONFIG = {
+      crystalIndex: 9,
+      crystalRgb: '34,211,238', // Light Cyan
+      title: 'VISIT : The place of our first "unofficial" date',
+      subtitle: '',
+      clue: '',
+      answer: 'breakfast',
+      hint: null,
+      restoredBefore: 9,
+      redirectUrl: '../index.html',
+      redirectDelay: 3500,
+      nextHint: null,
+    };
+  </script>
+
+  <!-- Atmospheric background -->
+  <canvas id="particle-canvas"></canvas>
+  <div class="puzzle-vignette" aria-hidden="true"></div>
+  <div id="cursor-glow"></div>
+
+  <!-- Top Navigation -->
+  <nav class="puzzle-nav" role="navigation" aria-label="Puzzle navigation">
+    <button class="puzzle-nav-back" id="puzzle-back-btn" aria-label="Return to Memory Core">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <polyline points="15 18 9 12 15 6"></polyline>
+      </svg>
+      Memory Core
+    </button>
+    <div class="puzzle-nav-progress" aria-label="Progress">
+      <div class="puzzle-nav-progress-pips" id="progress-pips" aria-hidden="true"></div>
+      <span class="puzzle-nav-label" id="progress-label"></span>
+    </div>
+  </nav>
+
+  <!-- Main interactive page -->
+  <main class="puzzle-page" id="puzzle-page" role="main">
+
+    <!-- Styled Google Maps Icon -->
+    <div class="maps-icon" aria-hidden="true">
+      <i class="fa-solid fa-map-location-dot"></i>
+    </div>
+
+    <!-- Date prompt -->
+    <h1 class="puzzle-title text-title" id="puzzle-title">The place of our first "unofficial" date</h1>
+
+    <!-- Centered Password Input -->
+    <div class="puzzle-input-wrap puzzle-input-wrap-centered" id="puzzle-input-wrap">
+      <input type="password" class="puzzle-input" id="puzzle-input" placeholder="Enter the decryption key…"
+        autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Decryption key input">
+      <i class="fa-solid fa-key puzzle-input-icon" id="input-icon" aria-hidden="true"></i>
+    </div>
+
+    <!-- Small hints underneath -->
+    <p class="maps-hint">Zooooom</p>
+    <p class="maps-hint" style="margin-top:0.5rem; opacity:0.5;">(in next, keep in mind : 2 words )</p>
+
+    <!-- Hidden compatibility controls -->
+    <div style="display:none;">
+      <button id="puzzle-submit-btn">Submit</button>
+      <div id="puzzle-feedback"></div>
+    </div>
+  </main>
+
+  <!-- Unlock Success Overlay -->
+  <div class="puzzle-unlock-overlay" id="puzzle-unlock-overlay" aria-hidden="true" role="dialog"
+    aria-label="Memory fragment unlocked" aria-modal="true">
+    <div class="unlock-burst" aria-hidden="true"></div>
+    <div class="unlock-burst unlock-burst-2" aria-hidden="true"></div>
+    <div class="unlock-gem" id="unlock-gem" aria-hidden="true"></div>
+    <p class="unlock-title text-tech" id="unlock-title">Access Granted</p>
+    <p class="unlock-subtitle text-title" id="unlock-subtitle"></p>
+    <p class="unlock-redirect text-mono" id="unlock-redirect"></p>
+  </div>
+
+  <script src="../js/sound.js"></script>
+  <script src="../js/particles.js"></script>
+  <script src="../js/puzzle.js"></script>
+
+</body>
+
+</html>

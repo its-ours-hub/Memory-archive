@@ -1,0 +1,492 @@
+/* ==========================================================
+   MEMORY CORE — PROJECT: REMEMBER  [memory-core.css]
+   Phase 3: Central Memory Core hub with crystalline orbit.
+   Extends the design system. Does NOT override any prior rules.
+   ========================================================== */
+
+
+/* ----------------------------------------------------------
+   SCREEN: HUB-CORE layout
+   ---------------------------------------------------------- */
+
+#screen-hub-core {
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* Top navigation bar — reuses .console-header class structure */
+.core-nav {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.4rem 2.5rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  background: rgba(5, 5, 15, 0.4);
+  backdrop-filter: blur(10px);
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+.core-nav-logo {
+  font-family: var(--font-title);
+  font-size: 1rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  font-weight: 400;
+  color: var(--text-muted);
+  opacity: 0.7;
+}
+
+.core-nav-status {
+  display: flex;
+  align-items: center;
+  gap: 1.8rem;
+}
+
+.core-stat {
+  text-align: right;
+}
+
+.core-stat-label {
+  font-family: var(--font-tech);
+  font-size: 0.58rem;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  display: block;
+}
+
+.core-stat-value {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--color-secondary);
+}
+
+/* ----------------------------------------------------------
+   MAIN STAGE — contains the orbit and the heart
+   ---------------------------------------------------------- */
+
+.core-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  width: 100%;
+  /* Preserve overflow so crystals can fly in from outside */
+  overflow: visible;
+}
+
+/* ----------------------------------------------------------
+   ORBIT RING — the circular track for 12 crystal slots
+   ---------------------------------------------------------- */
+
+.orbit-scene {
+  position: relative;
+  /* Size responds to viewport; orbit-radius CSS var is set by JS */
+  --orbit-radius: 220px;
+  width: calc(var(--orbit-radius) * 2 + 80px);
+  height: calc(var(--orbit-radius) * 2 + 80px);
+  max-width: min(90vw, 90vh);
+  max-height: min(90vw, 90vh);
+  margin: 0 auto;
+}
+
+/* Faint dashed orbit guide ring */
+.orbit-ring {
+  position: absolute;
+  inset: 40px; /* half the slot size */
+  border-radius: 50%;
+  border: 1px dashed rgba(0, 188, 212, 0.10);
+  pointer-events: none;
+  animation: orbit-ring-breathe 8s ease-in-out infinite alternate;
+}
+
+@keyframes orbit-ring-breathe {
+  0%   { border-color: rgba(0, 188, 212, 0.05); box-shadow: none; }
+  100% { border-color: rgba(0, 188, 212, 0.25); box-shadow: 0 0 30px rgba(0,188,212,0.1); }
+}
+
+/* ----------------------------------------------------------
+   MEMORY CORE — glowing crystal heart at the centre
+   ---------------------------------------------------------- */
+
+.memory-core-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 5;
+  cursor: default;
+}
+
+/* The SVG heart container */
+.core-heart-wrap {
+  position: relative;
+  width: 100px;
+  height: 100px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Responsive scale on small screens */
+@media (max-width: 500px) {
+  .core-heart-wrap { width: 72px; height: 72px; }
+}
+
+/* Outer ambient glow behind the heart — intensity driven by JS class */
+.core-heart-glow {
+  position: absolute;
+  inset: -30px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(156, 39, 176, 0.14) 0%,
+    rgba(255, 64, 129, 0.07) 45%,
+    transparent 70%
+  );
+  filter: blur(12px);
+  animation: core-glow-pulse 5s ease-in-out infinite alternate;
+  transition: opacity 3s ease;
+}
+
+@keyframes core-glow-pulse {
+  0%   { opacity: 0.6; transform: scale(0.95); }
+  100% { opacity: 1;   transform: scale(1.08); }
+}
+
+/* Glow intensities added by JS as crystals are restored */
+.core-heart-glow.intensity-1  { filter: blur(14px); }
+.core-heart-glow.intensity-2  { filter: blur(16px); background: radial-gradient(circle, rgba(156,39,176,0.22) 0%, rgba(255,64,129,0.12) 45%, transparent 70%); }
+.core-heart-glow.intensity-3  { filter: blur(20px); background: radial-gradient(circle, rgba(156,39,176,0.30) 0%, rgba(255,64,129,0.18) 45%, transparent 70%); }
+.core-heart-glow.intensity-4  { filter: blur(25px); background: radial-gradient(circle, rgba(156,39,176,0.40) 0%, rgba(255,64,129,0.26) 45%, transparent 70%); }
+
+/* The SVG heart itself */
+.core-heart-svg {
+  width: 80%;
+  height: 80%;
+  animation: heart-float 7s ease-in-out infinite;
+  filter: drop-shadow(0 0 6px rgba(156, 39, 176, 0.3));
+  transition: filter 2s ease;
+}
+
+@keyframes heart-float {
+  0%, 100% { transform: translateY(0)   rotate(-1deg); }
+  33%       { transform: translateY(-5px) rotate(0.5deg); }
+  66%       { transform: translateY(-2px) rotate(-0.5deg); }
+}
+
+/* Crack lines in damaged state — SVG path drawn inside the heart */
+.heart-crack {
+  stroke: rgba(244, 63, 94, 0.5);
+  stroke-width: 1;
+  fill: none;
+  transition: opacity 2s ease;
+}
+
+/* As integrity rises, cracks fade */
+.core-heart-svg.healing .heart-crack {
+  opacity: 0;
+}
+
+/* Core label beneath the heart */
+.core-label {
+  margin-top: 12px;
+  font-family: var(--font-tech);
+  font-size: 0.6rem;
+  letter-spacing: 0.15em;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  text-align: center;
+  transition: color 2s ease;
+}
+
+.core-label.healing {
+  color: var(--color-secondary);
+  text-shadow: 0 0 8px rgba(0,188,212,0.4);
+}
+
+/* ----------------------------------------------------------
+   CRYSTAL SLOTS — 12 orbital positions
+   ---------------------------------------------------------- */
+
+.crystal-slot {
+  position: absolute;
+  width: 46px;
+  height: 46px;
+  /* Centred on orbit: top-left offset handled by JS transform-origin trick */
+  top: 50%;
+  left: 50%;
+  margin-top: -23px;
+  margin-left: -23px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Each slot's position set by JS: transform: rotate(Xdeg) translateX(radius) rotate(-Xdeg) */
+  transition: transform 0.3s ease;
+}
+
+/* The visual gem shape — clip-path hexagon to suggest a crystal facet */
+.crystal-gem {
+  width: 36px;
+  height: 36px;
+  clip-path: polygon(50% 0%, 85% 25%, 85% 75%, 50% 100%, 15% 75%, 15% 25%);
+  position: relative;
+  transition:
+    background 2.5s ease,
+    box-shadow 2.5s ease,
+    opacity 0.6s ease;
+  cursor: default;
+}
+
+/* ── Inactive / empty slot ── */
+.crystal-gem.inactive {
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: none;
+  opacity: 0.5;
+}
+
+/* Cracked overlay texture on inactive gems */
+.crystal-gem.inactive::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(135deg, transparent 40%, rgba(255,255,255,0.06) 41%, transparent 42%),
+    linear-gradient(45deg,  transparent 60%, rgba(255,255,255,0.04) 61%, transparent 62%);
+  clip-path: inherit;
+}
+
+/* ── Restored / glowing slot ── */
+.crystal-gem.restored {
+  cursor: pointer;
+  opacity: 1;
+}
+
+/* Each restored gem has a unique color band — set via --crystal-color CSS var */
+.crystal-gem.restored {
+  background: linear-gradient(
+    135deg,
+    rgba(var(--crystal-rgb), 0.55) 0%,
+    rgba(var(--crystal-rgb), 0.15) 60%,
+    rgba(255, 255, 255, 0.08) 100%
+  );
+  box-shadow:
+    0 0 10px rgba(var(--crystal-rgb), 0.4),
+    0 0 22px rgba(var(--crystal-rgb), 0.15),
+    inset 0 0 8px rgba(255,255,255,0.12);
+  animation: crystal-pulse 4s ease-in-out infinite alternate;
+}
+
+@keyframes crystal-pulse {
+  0%   { box-shadow: 0 0 8px rgba(var(--crystal-rgb),0.35), 0 0 20px rgba(var(--crystal-rgb),0.15); }
+  100% { box-shadow: 0 0 16px rgba(var(--crystal-rgb),0.7), 0 0 45px rgba(var(--crystal-rgb),0.35), inset 0 0 12px rgba(255,255,255,0.25); }
+}
+
+/* Flying-in animation — crystal enters from outside the orbit */
+.crystal-gem.flying-in {
+  animation: crystal-fly-in 1.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes crystal-fly-in {
+  0%   { transform: scale(0.1) rotate(180deg); opacity: 0; }
+  60%  { transform: scale(1.1) rotate(-5deg); opacity: 1; }
+  80%  { transform: scale(0.97) rotate(2deg); }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+/* Locking spark — brief flash when crystal locks into slot */
+.crystal-slot::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  pointer-events: none;
+  transition: border-color 0.3s ease, opacity 0.6s ease;
+  opacity: 0;
+}
+
+.crystal-slot.just-locked::after {
+  border-color: rgba(255, 255, 255, 0.6);
+  animation: slot-lock-flash 0.8s ease forwards;
+}
+
+@keyframes slot-lock-flash {
+  0%   { opacity: 1; border-color: rgba(255,255,255,0.8); }
+  100% { opacity: 0; border-color: transparent; }
+}
+
+/* Tooltip on hover for restored crystals */
+.crystal-slot[data-title]:hover::before {
+  content: attr(data-title);
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  color: var(--text-main);
+  background: rgba(10, 10, 24, 0.85);
+  border: 1px solid rgba(255,255,255,0.1);
+  padding: 4px 10px;
+  border-radius: 4px;
+  pointer-events: none;
+  z-index: 20;
+  backdrop-filter: blur(6px);
+  letter-spacing: 0.06em;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+}
+
+/* Tooltip arrow */
+.crystal-slot[data-title]:hover::after {
+  content: '';
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: rgba(255,255,255,0.1);
+  pointer-events: none;
+  z-index: 20;
+}
+
+/* Hide tooltip on inactive slots */
+.crystal-slot.inactive-slot[data-title]:hover::before,
+.crystal-slot.inactive-slot[data-title]:hover::after {
+  display: none;
+}
+
+/* ----------------------------------------------------------
+   COUNTER — "Memory Crystals Restored X / 12"
+   ---------------------------------------------------------- */
+
+.crystal-counter {
+  text-align: center;
+  margin-top: 2rem;
+  flex-shrink: 0;
+  padding-bottom: 2rem;
+}
+
+.crystal-counter-label {
+  font-family: var(--font-tech);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--text-dim);
+  margin-bottom: 0.5rem;
+}
+
+.crystal-counter-bar-wrap {
+  width: 200px;
+  height: 3px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 2px;
+  margin: 0.4rem auto;
+  overflow: hidden;
+}
+
+.crystal-counter-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--color-primary), var(--color-secondary));
+  border-radius: 2px;
+  transition: width 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 0 6px rgba(0, 188, 212, 0.4);
+}
+
+.crystal-counter-number {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  transition: color 1.2s ease;
+}
+
+.crystal-counter-number span {
+  color: var(--color-secondary);
+  font-size: 1.1rem;
+}
+
+.crystal-counter-number.all-restored span {
+  color: var(--color-restored);
+  text-shadow: var(--glow-restored);
+}
+
+
+/* ----------------------------------------------------------
+   RESPONSIVE
+   ---------------------------------------------------------- */
+
+@media (max-width: 600px) {
+  .core-nav {
+    padding: 1rem 1.2rem;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  .core-nav-status {
+    gap: 1rem;
+  }
+
+  .crystal-counter {
+    margin-top: 1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .orbit-scene {
+    --orbit-radius: 140px; /* Smaller radius on mobile */
+  }
+  .crystal-slot {
+    width: 36px;
+    height: 36px;
+    margin-top: -18px;
+    margin-left: -18px;
+  }
+  .crystal-gem {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+/* ----------------------------------------------------------
+   ENDING STATE — activated by ending.js when all 12 restored
+   ---------------------------------------------------------- */
+
+/* All damage cracks vanish completely */
+#core-heart-svg.fully-healed .heart-cracks {
+  opacity: 0;
+  transition: opacity 3s ease;
+}
+
+/* Heart glows warmly — pure, no damage */
+#core-heart-svg.fully-healed {
+  filter:
+    drop-shadow(0 0 12px rgba(255, 200, 120, 0.5))
+    drop-shadow(0 0 30px rgba(156, 39, 176, 0.35));
+  transition: filter 3s ease;
+}
+
+/* Max-intensity bloom used by ending.js  */
+.core-heart-glow.ending-bloom-full {
+  filter: blur(30px);
+  background: radial-gradient(
+    circle,
+    rgba(255, 200, 120, 0.35) 0%,
+    rgba(156, 39, 176, 0.20) 45%,
+    transparent 70%
+  );
+  transition: filter 3s ease, background 3s ease;
+}
+

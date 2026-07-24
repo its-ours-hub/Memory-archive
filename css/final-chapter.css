@@ -1,0 +1,463 @@
+/* ==========================================================
+   FINAL CHAPTER — PROJECT: REMEMBER  [final-chapter.css]
+   Phase 7: Video → Typewriter → Re-encryption → Restart.
+
+   Three distinct layers inside .fc-overlay, shown one at a time:
+     #fc-video-layer       — fullscreen cinematic video player
+     #fc-message-layer     — starry night + typewriter message
+     #fc-reencrypt-layer   — re-encryption terminal
+   ========================================================== */
+
+
+/* ----------------------------------------------------------
+   MASTER OVERLAY — invisible until FinalChapter.trigger()
+   ---------------------------------------------------------- */
+
+.fc-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;            /* above everything */
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity 1.8s ease, visibility 0s linear 1.8s;
+}
+
+.fc-overlay.fc-visible {
+  opacity: 1;
+  pointer-events: all;
+  visibility: visible;
+  transition: opacity 1.8s ease, visibility 0s linear 0s;
+}
+
+
+/* ----------------------------------------------------------
+   SHARED LAYER BASE — all three layers use this
+   ---------------------------------------------------------- */
+
+.fc-video-layer,
+.fc-message-layer,
+.fc-reencrypt-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.6s ease;
+}
+
+/* Active = visible */
+.fc-video-layer.fc-layer-active,
+.fc-message-layer.fc-layer-active,
+.fc-reencrypt-layer.fc-layer-active {
+  opacity: 1;
+  pointer-events: all;
+}
+
+
+/* ----------------------------------------------------------
+   LAYER 1 — VIDEO PLAYER
+   ---------------------------------------------------------- */
+
+.fc-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;          /* fills the screen, letterboxed if needed */
+  display: block;
+  background: #000;
+}
+
+/* Placeholder shown when no video src is set */
+.fc-video-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.6rem;
+  background: radial-gradient(
+    ellipse 60% 50% at 50% 50%,
+    rgba(40, 20, 10, 0.9) 0%,
+    rgba(5, 5, 10, 0.98) 100%
+  );
+}
+
+.fc-video-placeholder-icon svg {
+  width: 80px;
+  height: 80px;
+}
+
+.fc-video-placeholder-text {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: rgba(255, 200, 80, 0.45);
+  text-align: center;
+  line-height: 1.8;
+}
+
+.fc-video-placeholder-text span {
+  display: block;
+  font-size: 0.68rem;
+  color: rgba(255, 255, 255, 0.18);
+  margin-top: 0.3rem;
+}
+
+/* ── Minimal controls — slide up on hover ── */
+.fc-controls {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 1.4rem 2.5rem;
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, transparent 100%);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+
+.fc-video-layer:hover .fc-controls,
+.fc-video-layer.fc-controls-visible .fc-controls {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.fc-play-btn {
+  background: none;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.3s ease, background 0.3s ease;
+  flex-shrink: 0;
+}
+
+.fc-play-btn:hover {
+  border-color: rgba(255, 200, 80, 0.6);
+  background: rgba(255, 200, 80, 0.08);
+}
+
+.fc-play-btn svg {
+  width: 14px;
+  height: 14px;
+  fill: rgba(255, 255, 255, 0.8);
+  margin-left: 2px; /* optical centering for play triangle */
+}
+
+.fc-play-btn svg rect {
+  fill: rgba(255, 255, 255, 0.8);
+}
+
+.fc-progress-track {
+  flex: 1;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 2px;
+  cursor: pointer;
+  position: relative;
+}
+
+.fc-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: rgba(255, 200, 80, 0.75);
+  border-radius: 2px;
+  pointer-events: none;
+  transition: width 0.25s linear;
+}
+
+.fc-time {
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.45);
+  white-space: nowrap;
+  letter-spacing: 0.08em;
+}
+
+
+/* ----------------------------------------------------------
+   LAYER 2 — STARRY NIGHT + TYPEWRITER
+   ---------------------------------------------------------- */
+
+.fc-stars-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Radial warm glow at the centre */
+.fc-message-layer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 55% 45% at 50% 50%,
+    rgba(255, 180, 80, 0.06) 0%,
+    rgba(156, 39, 176, 0.04) 50%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+.fc-message-wrap {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  text-align: center;
+}
+
+.fc-message {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(1.4rem, 3.5vw, 2.4rem);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: rgba(240, 220, 180, 0.88);
+  text-shadow:
+    0 0 30px rgba(255, 200, 80, 0.25),
+    0 0 60px rgba(255, 180, 80, 0.10);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+/* Blinking caret */
+.fc-message-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  background: rgba(240, 220, 180, 0.7);
+  margin-left: 4px;
+  vertical-align: middle;
+  animation: fc-caret-blink 1s steps(1) infinite;
+}
+
+.fc-message-caret.hidden {
+  opacity: 0;
+  animation: none;
+}
+
+@keyframes fc-caret-blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
+
+
+/* ----------------------------------------------------------
+   LAYER 3 — RE-ENCRYPTION TERMINAL
+   ---------------------------------------------------------- */
+
+/* Inherits the starfield canvas from .fc-stars-canvas */
+
+.fc-reencrypt-layer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 50% 40% at 50% 50%,
+    rgba(10, 10, 30, 0.5) 0%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+.fc-reencrypt-wrap {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  text-align: center;
+  max-width: 480px;
+  width: 100%;
+  padding: 0 1.5rem;
+}
+
+/* Status line */
+.fc-reencrypt-status {
+  font-family: var(--font-tech);
+  font-size: 0.6rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--color-secondary);
+  margin-bottom: 1.4rem;
+  min-height: 1.2em;
+  transition: opacity 0.6s ease;
+}
+
+/* Progress bar */
+.fc-reencrypt-bar-track {
+  width: 280px;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: 0.7rem;
+}
+
+.fc-reencrypt-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg,
+    rgba(156, 39, 176, 0.9),
+    rgba(0, 188, 212, 0.9)
+  );
+  border-radius: 2px;
+  box-shadow: 0 0 8px rgba(0, 188, 212, 0.4);
+  /* Width driven by JS via style.width */
+  transition: width 0.3s linear;
+}
+
+/* Percentage counter */
+.fc-reencrypt-pct {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: rgba(0, 188, 212, 0.65);
+  letter-spacing: 0.08em;
+  margin-bottom: 1.8rem;
+}
+
+/* Terminal log — small dimmed lines like a real console */
+.fc-reencrypt-log {
+  width: 100%;
+  max-height: 120px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-bottom: 2.4rem;
+}
+
+.fc-log-line {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  color: rgba(255, 255, 255, 0.22);
+  letter-spacing: 0.05em;
+  text-align: left;
+  padding-left: 0.5rem;
+  border-left: 1px solid rgba(255, 255, 255, 0.06);
+  opacity: 0;
+  animation: fc-log-appear 0.6s ease forwards;
+}
+
+@keyframes fc-log-appear {
+  from { opacity: 0; transform: translateX(-6px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* Final big status message */
+.fc-final-status {
+  font-family: var(--font-title);
+  font-size: clamp(1.2rem, 3vw, 2rem);
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  color: var(--text-main);
+  opacity: 0;
+  min-height: 1.5em;
+  transition: opacity 2s ease;
+  text-shadow: 0 0 40px rgba(156, 39, 176, 0.3);
+}
+
+.fc-final-status.fc-status-visible {
+  opacity: 1;
+}
+
+
+/* ----------------------------------------------------------
+   PROJECT: REMEMBER — MISSION COMPLETE footer
+   Overlaid at bottom of the re-encryption layer
+   ---------------------------------------------------------- */
+
+.fc-mission-footer {
+  position: absolute;
+  bottom: 3rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 2s ease;
+  white-space: nowrap;
+}
+
+.fc-mission-footer.fc-footer-visible {
+  opacity: 1;
+}
+
+.fc-mission-project {
+  font-family: var(--font-tech);
+  font-size: 0.55rem;
+  letter-spacing: 0.35em;
+  color: rgba(255, 255, 255, 0.2);
+  text-transform: uppercase;
+}
+
+.fc-mission-complete {
+  font-family: var(--font-title);
+  font-size: 0.9rem;
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.fc-mission-sub {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.15);
+}
+
+
+/* ----------------------------------------------------------
+   FADE-TO-BLACK CURTAIN — reused for smooth final blackout
+   ---------------------------------------------------------- */
+
+.fc-curtain {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 10;
+  transition: opacity 2.5s ease;
+}
+
+.fc-curtain.fc-curtain-drawn {
+  opacity: 1;
+}
+
+
+/* ----------------------------------------------------------
+   RESPONSIVE
+   ---------------------------------------------------------- */
+
+@media (max-width: 600px) {
+  .fc-message {
+    font-size: 1.2rem;
+    white-space: normal;
+    padding: 0 1.5rem;
+  }
+
+  .fc-reencrypt-bar-track {
+    width: 220px;
+  }
+
+  .fc-controls {
+    padding: 1rem 1.2rem;
+  }
+}

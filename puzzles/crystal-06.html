@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Deliberately blank title to sell the "broken page" illusion -->
+  <title></title>
+
+  <!-- FontAwesome for key icon in password input -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    /* ── Reset everything to plain white ───────────────────── */
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Target global index elements to make sure background is white and no particles or glow show */
+    body, html, .screen-container, #dynamic-page {
+      background: #ffffff !important;
+    }
+    body, html, .screen-container:not(input), #dynamic-page:not(input) {
+      color: #ffffff;
+    }
+
+    #particle-canvas, #cursor-glow, .cinematic-vignette {
+      display: none !important;
+    }
+    
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      background: #ffffff;
+      color: #ffffff;
+      /* default text invisible on white */
+      font-family: sans-serif;
+      overflow: hidden;
+    }
+
+    /* Hide standard nav bar inside crystal-06.html if any exists */
+    .puzzle-nav {
+      display: none !important;
+    }
+
+    /* ── Transition overlay (white → black on solve) ─────── */
+    #solve-overlay {
+      position: fixed;
+      inset: 0;
+      background: #000000;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 9000;
+      transition: opacity 1.4s ease;
+    }
+
+    #solve-overlay.active {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    /* ── Hidden word — white text on white bg ────────────── */
+    #hidden-word {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: sans-serif;
+      font-size: 2rem;
+      font-weight: normal;
+      color: #ffffff;
+      /* invisible on white */
+      background: #ffffff;
+      /* same as page bg */
+      user-select: text;
+      /* must be selectable */
+      cursor: text;
+      white-space: nowrap;
+      /* NO opacity tricks, NO display:none, NO blur */
+    }
+
+    /* When selected/highlighted, reveal with dark contrast */
+    ::selection {
+      background: #1a1a2e !important;
+      color: #ffffff !important;
+    }
+    #hidden-word::selection {
+      background: #1a1a2e !important;
+      color: #ffffff !important;
+    }
+    ::-moz-selection {
+      background: #1a1a2e !important;
+      color: #ffffff !important;
+    }
+    #hidden-word::-moz-selection {
+      background: #1a1a2e !important;
+      color: #ffffff !important;
+    }
+
+    /* ── 60-second timed hint ────────────────────────────── */
+    #timed-hint {
+      position: fixed;
+      top: 1.5rem;
+      right: 1.75rem;
+      font-family: monospace;
+      font-size: 0.72rem;
+      color: #999999;
+      letter-spacing: 0.04em;
+      opacity: 0;
+      transition: opacity 1.8s ease;
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    #timed-hint.visible {
+      opacity: 1;
+    }
+
+    /* ── Password input — PROJECT:REMEMBER styling ───────── */
+    /* Import the PR token colours inline since we skip theme.css */
+    #pw-wrap {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      width: 280px;
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      gap: 0;
+    }
+
+    #pw-input {
+      width: 100%;
+      padding: 0.75rem 2.8rem 0.75rem 1rem;
+      background: rgba(10, 10, 20, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      color: #e2e8f0;
+      font-family: 'Courier New', monospace;
+      font-size: 0.85rem;
+      letter-spacing: 0.08em;
+      outline: none;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    #pw-input::placeholder {
+      color: rgba(148, 163, 184, 0.45);
+      letter-spacing: 0.06em;
+    }
+
+    #pw-input:focus {
+      border-color: rgba(236, 72, 153, 0.6);
+      box-shadow: 0 0 18px rgba(236, 72, 153, 0.18);
+    }
+
+    #pw-icon {
+      position: absolute;
+      right: 0.85rem;
+      color: rgba(148, 163, 184, 0.5);
+      font-size: 0.8rem;
+      pointer-events: none;
+    }
+
+    /* Shake animation on wrong answer */
+    @keyframes shake {
+
+      0%,
+      100% {
+        transform: translateX(0);
+      }
+
+      20% {
+        transform: translateX(-6px);
+      }
+
+      40% {
+        transform: translateX(6px);
+      }
+
+      60% {
+        transform: translateX(-4px);
+      }
+
+      80% {
+        transform: translateX(4px);
+      }
+    }
+
+    #pw-wrap.shake {
+      animation: shake 0.45s ease;
+    }
+
+    /* Wrong-answer flash */
+    #pw-input.wrong {
+      border-color: rgba(244, 63, 94, 0.7) !important;
+      box-shadow: 0 0 15px rgba(244, 63, 94, 0.2) !important;
+    }
+
+    /* ── PROJECT: REMEMBER unlock overlay ────────────────── */
+    /* Loaded dynamically after the black transition */
+    #pr-overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse at center, rgba(10, 10, 30, 0.98) 0%, #000010 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 9500;
+      transition: opacity 1.2s ease;
+      text-align: center;
+      padding: 2rem;
+    }
+
+    #pr-overlay.active {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    /* Gem / burst visuals */
+    .pr-burst {
+      position: absolute;
+      width: 320px;
+      height: 320px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(236, 72, 153, 0.18) 0%, transparent 70%);
+      animation: prBurstPulse 2s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    .pr-burst-2 {
+      width: 500px;
+      height: 500px;
+      animation-delay: 0.5s;
+    }
+
+    @keyframes prBurstPulse {
+
+      0%,
+      100% {
+        opacity: 0.4;
+        transform: scale(0.95);
+      }
+
+      50% {
+        opacity: 1;
+        transform: scale(1.05);
+      }
+    }
+
+    .pr-gem {
+      width: 64px;
+      height: 64px;
+      background: linear-gradient(135deg, rgba(236, 72, 153, 0.9), rgba(168, 85, 247, 0.7));
+      clip-path: polygon(50% 0%, 100% 40%, 75% 100%, 25% 100%, 0% 40%);
+      animation: prGemSpin 4s ease-in-out infinite;
+      box-shadow: 0 0 30px rgba(236, 72, 153, 0.5);
+      position: relative;
+      z-index: 1;
+    }
+
+    @keyframes prGemSpin {
+
+      0%,
+      100% {
+        transform: rotate(0deg) scale(1);
+      }
+
+      50% {
+        transform: rotate(180deg) scale(1.1);
+      }
+    }
+
+    .pr-access-title {
+      font-family: 'Courier New', monospace;
+      font-size: clamp(1.6rem, 5vw, 2.5rem);
+      font-weight: 700;
+      letter-spacing: 0.35em;
+      color: rgba(236, 72, 153, 0.95);
+      text-shadow: 0 0 30px rgba(236, 72, 153, 0.5);
+      text-transform: uppercase;
+      position: relative;
+      z-index: 1;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+
+    .pr-access-title.in {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .pr-next-hint {
+      font-family: 'Courier New', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.15em;
+      color: rgba(236, 72, 153, 0.5);
+      font-style: italic;
+      position: relative;
+      z-index: 1;
+      opacity: 0;
+      transition: opacity 1s ease;
+    }
+
+    .pr-next-hint.in {
+      opacity: 1;
+    }
+
+    .pr-redirect {
+      font-family: 'Courier New', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.12em;
+      color: rgba(148, 163, 184, 0.45);
+      position: relative;
+      z-index: 1;
+      opacity: 0;
+      transition: opacity 1s ease;
+    }
+
+    .pr-redirect.in {
+      opacity: 1;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!--
+    PUZZLE CONFIG — Crystal VII (Index 6)
+    Answer stored only in PUZZLE_CONFIG, never in HTML comments or visible elements.
+  -->
+  <script>
+    window.PUZZLE_CONFIG = {
+      crystalIndex: 6,
+      crystalRgb: '236,72,153',
+      title: 'drunk n fun',
+      answer: 'blenders pride',
+      restoredBefore: 6,
+      redirectUrl: '../index.html',
+      redirectDelay: 3500,
+      nextHint: 'Rearrange.',
+      customEngine: true, // This page manages its own solve flow — do NOT instantiate PuzzleEngine
+    };
+  </script>
+
+  <!-- Hidden word — white on white, selectable. Placed inside main area or directly in body, but needs to be in content -->
+  <div id="hidden-word" aria-hidden="true" style="position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); font-family: sans-serif; font-size: 3rem; font-weight: bold; color: #ffffff !important; background: #ffffff !important; user-select: text !important; -webkit-user-select: text !important; cursor: text; white-space: nowrap; z-index: 10;">drunk n fun</div>
+
+  <!-- 60-second timed hint -->
+  <div id="timed-hint">Sometimes highlighting helps.</div>
+
+  <!-- Password input -->
+  <div id="pw-wrap">
+    <input type="password" id="pw-input" placeholder="Enter the decryption key…" autocomplete="off" autocorrect="off"
+      autocapitalize="off" spellcheck="false" aria-label="Decryption key input">
+    <i class="fa-solid fa-key" id="pw-icon"></i>
+  </div>
+
+  <!-- White → Black transition overlay -->
+  <div id="solve-overlay"></div>
+
+  <!-- PROJECT: REMEMBER success overlay (appears after black transition) -->
+  <div id="pr-overlay" role="dialog" aria-label="Memory fragment unlocked" aria-modal="true">
+    <div class="pr-burst"></div>
+    <div class="pr-burst pr-burst-2"></div>
+    <div class="pr-gem"></div>
+    <p class="pr-access-title" id="pr-title">Access Granted</p>
+    <p class="pr-next-hint" id="pr-hint"></p>
+    <p class="pr-redirect" id="pr-redirect"></p>
+  </div>
+
+  <script>
+    (function () {
+      const cfg = window.PUZZLE_CONFIG;
+
+      /* ── 60-second hint ──────────────────────────────────────── */
+      setTimeout(() => {
+        const hint = document.getElementById('timed-hint');
+        if (hint) hint.classList.add('visible');
+      }, 60000);
+
+      /* ── localStorage helper ─────────────────────────────────── */
+      function markSolved() {
+        try {
+          const key = 'remember:restored';
+          const stored = JSON.parse(localStorage.getItem(key) || '[]');
+          if (!stored.find(e => e.index === cfg.crystalIndex)) {
+            stored.push({ index: cfg.crystalIndex, title: cfg.title || '' });
+            localStorage.setItem(key, JSON.stringify(stored));
+          }
+        } catch (e) { /* localStorage not available */ }
+      }
+
+      /* ── Solve flow ──────────────────────────────────────────── */
+      function triggerSolve() {
+        markSolved();
+        document.dispatchEvent(new CustomEvent('puzzle:solved'));
+
+        const overlay = document.getElementById('solve-overlay');
+        const prOverlay = document.getElementById('pr-overlay');
+        const prTitle = document.getElementById('pr-title');
+        const prHint = document.getElementById('pr-hint');
+        const prRedir = document.getElementById('pr-redirect');
+
+        // Play correct sound
+        if (window.SoundManager && window.SoundManager.playAccessSweep) {
+          window.SoundManager.playAccessSweep();
+        }
+
+        // Step 1: Fade white page to black
+        overlay.classList.add('active');
+
+        // Step 2: After black fills screen, show PR overlay
+        setTimeout(() => {
+          prOverlay.classList.add('active');
+
+          // Step 3: Animate ACCESS GRANTED in
+          setTimeout(() => {
+            prTitle.classList.add('in');
+          }, 300);
+
+          // Step 4: Show next hint
+          setTimeout(() => {
+            if (cfg.nextHint) {
+              prHint.textContent = 'For the next one: ' + cfg.nextHint;
+              prHint.classList.add('in');
+            }
+          }, 1500);
+
+          // Step 5: Countdown redirect
+          let count = Math.round(cfg.redirectDelay / 1000);
+          prRedir.textContent = `Returning to Memory Core in ${count}s…`;
+          prRedir.classList.add('in');
+
+          const tick = setInterval(() => {
+            count--;
+            if (count > 0) {
+              prRedir.textContent = `Returning to Memory Core in ${count}s…`;
+            } else {
+              clearInterval(tick);
+              if (window.AppRouter) {
+                window.AppRouter.navigate('index.html');
+              } else {
+                window.location.href = cfg.redirectUrl;
+              }
+            }
+          }, 1000);
+
+        }, 1500); // wait for black overlay transition
+      }
+
+      /* ── Password validation ─────────────────────────────────── */
+      const pwInput = document.getElementById('pw-input');
+      const pwWrap = document.getElementById('pw-wrap');
+      let solved = false;
+
+      function checkAnswer() {
+        if (solved) return;
+        const val = pwInput.value.trim().toLowerCase();
+        const allowedAnswers = ['blender', 'blenders', 'blenders pride'];
+        if (allowedAnswers.includes(val)) {
+          solved = true;
+          pwInput.disabled = true;
+          triggerSolve();
+        } else {
+          // Wrong — shake and flash red briefly
+          pwInput.classList.add('wrong');
+          pwWrap.classList.add('shake');
+          pwInput.value = '';
+          if (window.SoundManager && window.SoundManager.playGlitch) {
+            window.SoundManager.playGlitch();
+          }
+          setTimeout(() => {
+            pwInput.classList.remove('wrong');
+            pwWrap.classList.remove('shake');
+          }, 600);
+        }
+      }
+
+      pwInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') checkAnswer();
+      });
+
+    })();
+  </script>
+
+</body>
+
+</html>

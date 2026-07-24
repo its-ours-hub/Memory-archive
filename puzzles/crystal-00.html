@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Title is overwritten by puzzle.js from PUZZLE_CONFIG -->
+  <title>PROJECT: REMEMBER // Memory Fragment</title>
+
+  <!-- Shared design tokens + fonts -->
+  <link rel="stylesheet" href="../css/theme.css">
+  <!-- Shared components (glow-button, glass-panel, etc.) -->
+  <link rel="stylesheet" href="../css/components.css">
+  <!-- Shared animation keyframes -->
+  <link rel="stylesheet" href="../css/animations.css">
+  <!-- Puzzle-specific layout & states -->
+  <link rel="stylesheet" href="../css/puzzle.css">
+
+  <!-- FontAwesome (lock / key icons) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    /* Absolute positioning of QR codes near the four corners of the viewport */
+    .corner-qr {
+      position: fixed;
+      width: 140px;
+      height: 140px;
+      border: 1px solid rgba(156, 39, 176, 0.25);
+      border-radius: 12px;
+      background: rgba(10, 10, 26, 0.45);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      z-index: 10;
+      transition: border-color 0.4s ease, box-shadow 0.4s ease, transform 0.4s ease;
+    }
+
+    .corner-qr:hover {
+      border-color: rgba(156, 39, 176, 0.6);
+      box-shadow: 0 0 15px rgba(156, 39, 176, 0.25);
+      transform: scale(1.05);
+    }
+
+    .corner-qr img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .qr-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.4rem;
+      color: rgba(156, 39, 176, 0.45);
+      font-family: var(--font-mono);
+      font-size: 0.58rem;
+      text-align: center;
+    }
+
+    .qr-placeholder i {
+      font-size: 1.8rem;
+      opacity: 0.5;
+    }
+
+    /* Position in each corner with offset from nav and edges */
+    .qr-top-left {
+      top: 5rem;
+      left: 2rem;
+    }
+
+    .qr-top-right {
+      top: 5rem;
+      right: 2rem;
+    }
+
+    .qr-bottom-left {
+      bottom: 2rem;
+      left: 2rem;
+    }
+
+    .qr-bottom-right {
+      bottom: 2rem;
+      right: 18rem;
+      /* Offset to avoid overlapping with fixed bottom-right password input */
+    }
+
+    /* Fixed control container in the bottom-right corner */
+    .fixed-bottom-right-container {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      width: 280px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+    }
+
+    /* Adjust page layout so it focuses strictly on the central clue card */
+    .puzzle-page {
+      justify-content: center;
+      padding-bottom: 2rem;
+    }
+
+    @media (max-width: 900px) {
+
+      /* Responsive fallback: bring QRs and inputs into normal document flow to avoid clutter */
+      .corner-qr {
+        position: relative;
+        inset: auto;
+        margin: 1rem auto;
+        width: 130px;
+        height: 130px;
+      }
+
+      .qr-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+        margin-top: 1.5rem;
+        width: 100%;
+        max-width: 320px;
+      }
+
+      .fixed-bottom-right-container {
+        position: relative;
+        bottom: auto;
+        right: auto;
+        width: 100%;
+        margin-top: 2rem;
+      }
+
+      .qr-bottom-right {
+        bottom: auto;
+        right: auto;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ============================================================
+       PUZZLE CONFIGURATION — Crystal I (Index 0)
+       ============================================================ -->
+  <script>
+    window.PUZZLE_CONFIG = {
+      /* Which memory crystal this puzzle unlocks (0-based, 0–11) */
+      crystalIndex: 0,
+
+      /* Crystal colour — purple */
+      crystalRgb: '156,39,176',
+
+      /* Display text */
+      title: 'The First Spark',
+      subtitle: 'Memory Fragment 01 // Classification: ORIGIN',
+
+      /* Clue description */
+      clue: `A rainy evening. We had a very normal - not normal at all but romantic ride on my bike.
+Feeling thee wet clothes and oh the wett hairs!! It was surelyy a moment to umm...
+
+
+Look closely at the corners of your vision. One holds the key.`,
+
+      /* The validation password */
+      answer: 'perfect',
+
+      /* Hint displayed on the page */
+      hint: 'Song?',
+
+      /* How many crystals have already been restored */
+      restoredBefore: 0,
+
+      /* URL to return to after a successful unlock */
+      redirectUrl: '../index.html',
+
+      /* Milliseconds before the redirect fires after ACCESS GRANTED */
+      redirectDelay: 3500,
+
+      /* Next hint to be displayed after solve */
+      nextHint: 'Read neatly.',
+    };
+  </script>
+
+  <!-- Atmospheric background -->
+  <canvas id="particle-canvas"></canvas>
+  <div class="puzzle-vignette" aria-hidden="true"></div>
+  <div id="cursor-glow"></div>
+
+  <!-- Top Navigation -->
+  <nav class="puzzle-nav" role="navigation" aria-label="Puzzle navigation">
+    <button class="puzzle-nav-back" id="puzzle-back-btn" aria-label="Return to Memory Core">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <polyline points="15 18 9 12 15 6"></polyline>
+      </svg>
+      Memory Core
+    </button>
+    <div class="puzzle-nav-progress" aria-label="Progress">
+      <div class="puzzle-nav-progress-pips" id="progress-pips" aria-hidden="true"></div>
+      <span class="puzzle-nav-label" id="progress-label"></span>
+    </div>
+  </nav>
+
+  <!-- QR Codes in corners (wrapped in container for mobile layout) -->
+  <div class="qr-grid">
+    <div class="corner-qr qr-top-left" id="qr-1">
+      <img src="../images/qr1.png" alt="QR Code 1"
+        onerror="this.style.display='none'; document.getElementById('qr-placeholder-1').style.display='flex';">
+      <div class="qr-placeholder" id="qr-placeholder-1" style="display:none;">
+        <i class="fa-solid fa-qrcode"></i>
+        <span>// QR Code 1<br>(images/qr1.png)</span>
+      </div>
+    </div>
+
+    <div class="corner-qr qr-top-right" id="qr-2">
+      <img src="../images/qr2.png" alt="QR Code 2"
+        onerror="this.style.display='none'; document.getElementById('qr-placeholder-2').style.display='flex';">
+      <div class="qr-placeholder" id="qr-placeholder-2" style="display:none;">
+        <i class="fa-solid fa-qrcode"></i>
+        <span>// QR Code 2<br>(images/qr2.png)</span>
+      </div>
+    </div>
+
+    <div class="corner-qr qr-bottom-left" id="qr-3">
+      <img src="../images/qr3.png" alt="QR Code 3"
+        onerror="this.style.display='none'; document.getElementById('qr-placeholder-3').style.display='flex';">
+      <div class="qr-placeholder" id="qr-placeholder-3" style="display:none;">
+        <i class="fa-solid fa-qrcode"></i>
+        <span>// QR Code 3<br>(images/qr3.png)</span>
+      </div>
+    </div>
+
+    <div class="corner-qr qr-bottom-right" id="qr-4">
+      <img src="../images/qr4.png" alt="QR Code 4"
+        onerror="this.style.display='none'; document.getElementById('qr-placeholder-4').style.display='flex';">
+      <div class="qr-placeholder" id="qr-placeholder-4" style="display:none;">
+        <i class="fa-solid fa-qrcode"></i>
+        <span>// QR Code 4<br>(images/qr4.png)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content Card -->
+  <main class="puzzle-page" id="puzzle-page" role="main">
+    <div class="puzzle-crystal-preview" id="puzzle-gem" aria-hidden="true"></div>
+    <h1 class="puzzle-title text-title" id="puzzle-title"></h1>
+    <p class="puzzle-subtitle text-tech" id="puzzle-subtitle"></p>
+
+    <section class="puzzle-clue-panel" aria-labelledby="clue-heading">
+      <div class="puzzle-clue-label">
+        <span id="clue-heading" class="sr-only">Memory Clue</span>
+        Encrypted Memory Fragment
+      </div>
+      <p class="puzzle-clue-text" id="puzzle-clue"></p>
+    </section>
+
+    <!-- Fixed bottom-right control panel wrapper -->
+    <div class="fixed-bottom-right-container">
+      <!-- Password Input -->
+      <div class="puzzle-input-wrap" id="puzzle-input-wrap">
+        <input type="password" class="puzzle-input" id="puzzle-input" placeholder="Enter the decryption key…"
+          autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Decryption key input"
+          aria-describedby="puzzle-feedback">
+        <i class="fa-solid fa-key puzzle-input-icon" id="input-icon" aria-hidden="true"></i>
+      </div>
+
+      <!-- Inline feedback -->
+      <div class="puzzle-feedback" id="puzzle-feedback" role="status" aria-live="polite" aria-atomic="true"></div>
+
+      <!-- Action Buttons -->
+      <div class="puzzle-actions">
+        <button class="glow-button puzzle-submit-btn" id="puzzle-submit-btn" aria-label="Submit decryption key">
+          Attempt Decryption
+        </button>
+        <button class="puzzle-hint-btn" id="puzzle-hint-btn" aria-expanded="false" aria-controls="puzzle-hint-panel"
+          style="display: none;">
+          <i class="fa-solid fa-circle-question" style="margin-right:5px;"></i>
+          Request Hint
+        </button>
+        <div class="puzzle-hint-panel" id="puzzle-hint-panel" role="region" aria-label="Hint">
+          <div class="puzzle-hint-inner" id="puzzle-hint-text"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Unlock Success Overlay -->
+  <div class="puzzle-unlock-overlay" id="puzzle-unlock-overlay" aria-hidden="true" role="dialog"
+    aria-label="Memory fragment unlocked" aria-modal="true">
+    <div class="unlock-burst" aria-hidden="true"></div>
+    <div class="unlock-burst unlock-burst-2" aria-hidden="true"></div>
+    <div class="unlock-gem" id="unlock-gem" aria-hidden="true"></div>
+    <p class="unlock-title text-tech" id="unlock-title">Access Granted</p>
+    <p class="unlock-subtitle text-title" id="unlock-subtitle"></p>
+    <p class="unlock-next-hint text-mono" id="unlock-next-hint"
+      style="font-size:0.62rem;color:rgba(156,39,176,0.6);letter-spacing:0.1em;margin-top:0.5rem;font-style:italic;opacity:0;transition:opacity 1s ease;">
+    </p>
+    <p class="unlock-redirect text-mono" id="unlock-redirect"></p>
+  </div>
+
+  <script src="../js/sound.js"></script>
+  <script src="../js/particles.js"></script>
+  <script src="../js/puzzle.js"></script>
+
+  <!-- Inject next-puzzle hint after solve -->
+  <script>
+    document.addEventListener('puzzle:solved', () => {
+      const el = document.getElementById('unlock-next-hint');
+      const cfg = window.PUZZLE_CONFIG;
+      if (el && cfg && cfg.nextHint) {
+        setTimeout(() => {
+          el.textContent = '// ' + cfg.nextHint;
+          el.style.opacity = '1';
+        }, 1800);
+      }
+    });
+  </script>
+
+</body>
+
+</html>

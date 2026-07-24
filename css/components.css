@@ -1,0 +1,706 @@
+/* Glassmorphism & UI Components */
+
+/* Reusable Glass Panel */
+.glass-panel {
+  background: var(--glass-bg);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: var(--glass-shadow);
+  border-radius: 16px;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  padding: 1.5rem;
+  transition: border-color var(--transition-normal), box-shadow var(--transition-normal), transform var(--transition-normal);
+}
+
+.glass-panel.interactive:hover, .glass-panel.interactive:focus-visible {
+  background: var(--glass-bg-hover);
+  border-color: rgba(0, 188, 212, 0.4);
+  box-shadow: var(--glass-shadow), 0 0 25px rgba(0, 188, 212, 0.15);
+  transform: translateY(-4px);
+  outline: none;
+}
+
+/* Premium Glowing Buttons */
+.glow-button {
+  background: transparent;
+  border: 1px solid var(--color-secondary);
+  color: var(--text-main);
+  font-family: var(--font-tech);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-size: 0.85rem;
+  padding: 0.9rem 2.2rem;
+  border-radius: 30px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  z-index: 1;
+  box-shadow: 0 0 10px rgba(0, 188, 212, 0.1);
+  transition: var(--transition-normal);
+}
+
+.glow-button::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    90deg, 
+    transparent, 
+    rgba(0, 188, 212, 0.2), 
+    rgba(255, 64, 129, 0.2), 
+    transparent
+  );
+  transition: 0.6s;
+  z-index: -1;
+}
+
+.glow-button:hover, .glow-button:focus-visible {
+  border-color: var(--color-accent);
+  color: #fff;
+  box-shadow: var(--glow-pink), inset 0 0 12px rgba(255, 64, 129, 0.4);
+  transform: translateY(-2px) scale(1.02);
+  outline: none;
+}
+
+.glow-button:hover::before, .glow-button:focus-visible::before {
+  left: 100%;
+}
+
+.glow-button:active {
+  transform: translateY(0) scale(0.98);
+}
+
+/* Boot Portal Auth Card */
+.boot-portal {
+  width: 100%;
+  max-width: 480px;
+  text-align: center;
+  position: relative;
+  padding: 3rem 2.5rem;
+}
+
+.portal-title {
+  font-size: 2.2rem;
+  margin-bottom: 0.5rem;
+  font-family: var(--font-title);
+  letter-spacing: 0.1em;
+  font-weight: 400;
+  background: linear-gradient(135deg, #ffffff 30%, var(--text-muted) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.portal-subtitle {
+  font-family: var(--font-tech);
+  font-size: 0.8rem;
+  color: var(--color-secondary);
+  letter-spacing: 0.2em;
+  margin-bottom: 2rem;
+}
+
+/* Circular biometric / interface sync scanner */
+.scanner-container {
+  position: relative;
+  width: 160px;
+  height: 160px;
+  margin: 0 auto 2rem;
+  cursor: pointer;
+}
+
+.scanner-ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 1px dashed rgba(0, 188, 212, 0.3);
+  animation: rotate-clockwise 15s linear infinite;
+}
+
+.scanner-ring-inner {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: var(--color-primary);
+  border-bottom-color: var(--color-secondary);
+  animation: rotate-counter 8s cubic-bezier(0.5, 0.1, 0.5, 0.9) infinite;
+}
+
+.scanner-core {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  right: 24px;
+  bottom: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(156, 39, 176, 0.1) 0%, rgba(5, 5, 12, 0.8) 70%);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: var(--color-secondary);
+  font-size: 1.5rem;
+  transition: var(--transition-normal);
+  box-shadow: inset 0 0 15px rgba(0, 188, 212, 0.1);
+}
+
+.scanner-core i {
+  transition: transform 0.3s ease;
+}
+
+.scanner-container:hover .scanner-core, .scanner-container:focus-visible .scanner-core {
+  color: var(--color-accent);
+  box-shadow: inset 0 0 20px rgba(255, 64, 129, 0.2), var(--glow-pink);
+  border-color: rgba(255, 64, 129, 0.3);
+}
+
+.scanner-container:focus-visible {
+  outline: 2px solid var(--color-secondary);
+  outline-offset: 4px;
+  border-radius: 50%;
+}
+
+.scanner-container:hover .scanner-core i, .scanner-container:focus-visible .scanner-core i {
+  transform: scale(1.15);
+}
+
+.scanner-container.syncing .scanner-core {
+  animation: pulse-core 1.5s infinite alternate;
+  color: var(--color-accent);
+}
+
+.scanner-laser {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--color-secondary), transparent);
+  box-shadow: 0 0 8px var(--color-secondary);
+  top: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.scanner-container.syncing .scanner-laser {
+  opacity: 1;
+  animation: scan-laser 2.5s infinite linear;
+}
+
+/* Diagnostics Boot Text */
+.boot-diagnostics {
+  height: 80px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  text-align: left;
+  overflow-y: auto;
+  padding: 0.5rem;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.02);
+  margin-top: 1.5rem;
+}
+
+.boot-diagnostics div {
+  margin-bottom: 2px;
+  line-height: 1.2;
+}
+
+.boot-diagnostics .diag-success {
+  color: var(--color-secondary);
+}
+
+.boot-diagnostics .diag-warning {
+  color: var(--color-accent);
+}
+
+/* Console Header Metrics */
+.console-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  max-width: 1200px;
+  margin-bottom: 2rem;
+  padding: 0 0.5rem;
+}
+
+.header-logo {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.header-logo h2 {
+  font-family: var(--font-title);
+  font-size: 1.4rem;
+  letter-spacing: 0.15em;
+  font-weight: 400;
+  text-transform: uppercase;
+}
+
+.header-stats {
+  display: flex;
+  gap: 2rem;
+}
+
+.stat-item {
+  text-align: right;
+}
+
+.stat-label {
+  font-family: var(--font-tech);
+  font-size: 0.6rem;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.stat-value {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--color-secondary);
+}
+
+/* Main Hub Grid Panels */
+.console-main-grid {
+  grid-template-columns: 320px 1fr;
+  align-items: stretch;
+  height: calc(100vh - 180px);
+}
+
+.console-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  height: 100%;
+}
+
+.console-workspace {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+}
+
+/* Nodes Grid View */
+.nodes-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 2rem;
+  width: 100%;
+  max-width: 800px;
+  perspective: 1000px;
+}
+
+/* Memory Node Card */
+.memory-node {
+  height: 180px;
+  position: relative;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1.5rem;
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+.memory-node::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  transition: background-color var(--transition-normal);
+}
+
+/* Node States: Corrupted vs Restored */
+.memory-node.corrupted {
+  border-color: rgba(244, 63, 94, 0.15);
+}
+
+.memory-node.corrupted::before {
+  background-color: var(--color-corrupted);
+  box-shadow: 0 0 10px var(--color-corrupted);
+}
+
+.memory-node.corrupted:hover, .memory-node.corrupted:focus-visible {
+  border-color: rgba(244, 63, 94, 0.6);
+  box-shadow: var(--glass-shadow), 0 0 25px rgba(244, 63, 94, 0.25);
+  outline: none;
+  transform: translateY(-2px);
+}
+
+.memory-node.restored {
+  border-color: rgba(16, 185, 129, 0.15);
+}
+
+.memory-node.restored::before {
+  background-color: var(--color-restored);
+  box-shadow: 0 0 10px var(--color-restored);
+}
+
+.memory-node.restored:hover, .memory-node.restored:focus-visible {
+  border-color: rgba(16, 185, 129, 0.6);
+  box-shadow: var(--glass-shadow), 0 0 25px rgba(16, 185, 129, 0.25);
+  outline: none;
+  transform: translateY(-2px);
+}
+
+.node-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.node-id {
+  font-family: var(--font-tech);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.node-status-badge {
+  font-family: var(--font-tech);
+  font-size: 0.65rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 10px;
+  letter-spacing: 0.05em;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid transparent;
+}
+
+.corrupted .node-status-badge {
+  color: var(--color-corrupted);
+  border-color: rgba(244, 63, 94, 0.3);
+  animation: pulse-border-corrupted 2s infinite alternate;
+}
+
+.restored .node-status-badge {
+  color: var(--color-restored);
+  border-color: rgba(16, 185, 129, 0.3);
+}
+
+.node-info {
+  margin-top: 1rem;
+}
+
+.node-title {
+  font-family: var(--font-title);
+  font-size: 1.15rem;
+  margin-bottom: 0.25rem;
+  letter-spacing: 0.05em;
+  transition: color var(--transition-fast);
+}
+
+.corrupted .node-title {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.restored .node-title {
+  color: var(--text-main);
+}
+
+.node-date {
+  font-family: var(--font-tech);
+  font-size: 0.7rem;
+  color: var(--text-dim);
+}
+
+.node-lock-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(5, 5, 12, 0.85);
+  backdrop-filter: blur(4px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  z-index: 10;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--transition-normal);
+}
+
+.memory-node.locked .node-lock-overlay {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.lock-icon {
+  font-size: 1.5rem;
+  color: var(--text-dim);
+  margin-bottom: 0.5rem;
+}
+
+.lock-label {
+  font-family: var(--font-tech);
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  letter-spacing: 0.1em;
+}
+
+/* Terminal Log System Panel */
+.terminal-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 250px;
+}
+
+.terminal-title-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  margin-bottom: 0.75rem;
+}
+
+.terminal-title {
+  font-family: var(--font-tech);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-secondary);
+}
+
+.terminal-status-light {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--color-secondary);
+  box-shadow: var(--glow-blue);
+  animation: pulse-opacity 1s infinite alternate;
+}
+
+.terminal-logs {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+  overflow-y: auto;
+  flex-grow: 1;
+  padding-right: 0.5rem;
+}
+
+.log-line {
+  margin-bottom: 6px;
+  word-break: break-all;
+}
+
+.log-line .log-time {
+  color: var(--text-dim);
+  margin-right: 8px;
+}
+
+.log-line .log-prefix {
+  color: var(--color-secondary);
+  font-weight: bold;
+  margin-right: 4px;
+}
+
+.log-line.log-success .log-prefix {
+  color: var(--color-restored);
+}
+
+.log-line.log-warning .log-prefix {
+  color: var(--color-corrupted);
+}
+
+.log-line.log-info .log-prefix {
+  color: var(--color-primary);
+}
+
+/* Slide-out Memory Details Drawer Panel */
+.details-panel {
+  position: absolute;
+  top: 0;
+  right: -420px;
+  width: 400px;
+  height: 100%;
+  background: rgba(10, 10, 24, 0.75);
+  border: 1px solid var(--glass-border);
+  border-top-left-radius: 20px;
+  border-bottom-left-radius: 20px;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  z-index: 50;
+  box-shadow: -10px 0 30px rgba(0, 0, 0, 0.6);
+  transition: right var(--transition-slow);
+  display: flex;
+  flex-direction: column;
+  padding: 2rem;
+}
+
+.details-panel.active {
+  right: 0;
+}
+
+.details-close {
+  position: absolute;
+  top: 1.5rem;
+  right: 1.5rem;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 1.2rem;
+  transition: var(--transition-fast);
+}
+
+.details-close:hover {
+  color: var(--color-accent);
+  transform: rotate(90deg);
+}
+
+.details-header {
+  margin-top: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.details-id {
+  font-family: var(--font-tech);
+  font-size: 0.75rem;
+  color: var(--color-secondary);
+  margin-bottom: 0.25rem;
+}
+
+.details-title {
+  font-family: var(--font-title);
+  font-size: 1.6rem;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.5rem;
+}
+
+.details-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+  margin-bottom: 2rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.details-meta-item .meta-label {
+  font-family: var(--font-tech);
+  font-size: 0.6rem;
+  color: var(--text-dim);
+  text-transform: uppercase;
+}
+
+.details-meta-item .meta-val {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-main);
+}
+
+.details-visualizer-box {
+  width: 100%;
+  height: 140px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  margin-bottom: 2rem;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Corrupted state visualizer lines simulation */
+.visualizer-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(transparent 50%, rgba(0, 0, 0, 0.4) 50%), linear-gradient(90deg, rgba(0, 188, 212, 0.05), rgba(156, 39, 176, 0.05));
+  background-size: 100% 4px, 6px 100%;
+  pointer-events: none;
+}
+
+.visualizer-signal {
+  width: 80%;
+  height: 60px;
+  position: relative;
+}
+
+.corrupted .visualizer-signal {
+  border-bottom: 2px dashed var(--color-corrupted);
+  filter: drop-shadow(0 0 4px var(--color-corrupted));
+  animation: glitch-wave 1s infinite steps(4);
+}
+
+.restored .visualizer-signal {
+  border-bottom: 2px solid var(--color-restored);
+  filter: drop-shadow(0 0 4px var(--color-restored));
+  animation: clean-wave 2s infinite ease-in-out;
+}
+
+.details-narrative {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  line-height: 1.8;
+  flex-grow: 1;
+  overflow-y: auto;
+  margin-bottom: 2rem;
+  padding-right: 0.5rem;
+}
+
+.details-actions {
+  display: flex;
+  justify-content: center;
+}
+
+.details-restore-btn {
+  width: 100%;
+  text-align: center;
+}
+
+/* Fontawesome Icons fallback - custom styling for icon containers */
+.icon-box {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Responsive Overrides */
+@media (max-width: 900px) {
+  .console-main-grid {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+    height: auto;
+    overflow-y: auto;
+  }
+  
+  .console-sidebar {
+    height: auto;
+  }
+  
+  .nodes-grid {
+    grid-template-columns: 1fr;
+    gap: 1.2rem;
+  }
+  
+  .details-panel {
+    width: 100%;
+    right: -100%;
+  }
+}

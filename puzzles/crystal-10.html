@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PROJECT: REMEMBER // Memory Fragment</title>
+
+  <!-- Shared design tokens + fonts -->
+  <link rel="stylesheet" href="../css/theme.css">
+  <!-- Shared components (glow-button, glass-panel, etc.) -->
+  <link rel="stylesheet" href="../css/components.css">
+  <!-- Shared animation keyframes -->
+  <link rel="stylesheet" href="../css/animations.css">
+  <!-- Puzzle-specific layout & states -->
+  <link rel="stylesheet" href="../css/puzzle.css">
+
+  <!-- FontAwesome (lock / key icons) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    /* Absolute center page layout */
+    .puzzle-page {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      width: 100%;
+      text-align: center;
+      padding: 2rem;
+      position: relative;
+    }
+
+    /* Override standard template displays */
+    .puzzle-crystal-preview,
+    .puzzle-subtitle,
+    .puzzle-clue-panel,
+    .puzzle-actions,
+    .puzzle-feedback {
+      display: none !important;
+    }
+
+    /* Centered Emojis Panel */
+    .emoji-display {
+      font-size: clamp(2.5rem, 8vw, 4.5rem);
+      letter-spacing: 0.2em;
+      text-shadow: 0 0 20px rgba(251, 113, 133, 0.3); /* Pink/Rose glow matching index 10 */
+      transition: opacity 0.8s ease, transform 0.8s ease;
+      margin-bottom: 0;
+      user-select: none;
+    }
+
+    /* Message styles for transitioning */
+    .sequencer-message {
+      font-family: var(--font-title);
+      font-size: clamp(1.5rem, 4vw, 2.2rem);
+      color: rgba(251, 113, 133, 0.85);
+      text-shadow: 0 0 15px rgba(251, 113, 133, 0.4);
+      opacity: 0;
+      transform: scale(0.95);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+      position: absolute;
+    }
+
+    /* Fixed bottom-right password input */
+    .puzzle-input-wrap-fixed {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      width: 280px;
+      z-index: 100;
+      margin-bottom: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============================================================
+       PUZZLE CONFIGURATION — Crystal XI (Index 10)
+       ============================================================ -->
+  <script>
+    window.PUZZLE_CONFIG = {
+      crystalIndex: 10,
+      crystalRgb: '251,113,133', // Rose
+      title:    '',
+      subtitle: '',
+      clue: '',
+      answer: 'Ireland', // The final validation answer that puzzle.js reads
+      hint: null,
+      restoredBefore: 10,
+      redirectUrl: '../index.html',
+      redirectDelay: 3500,
+      nextHint: null,
+    };
+  </script>
+
+  <!-- Atmospheric background -->
+  <canvas id="particle-canvas"></canvas>
+  <div class="puzzle-vignette" aria-hidden="true"></div>
+  <div id="cursor-glow"></div>
+
+  <!-- Top Navigation -->
+  <nav class="puzzle-nav" role="navigation" aria-label="Puzzle navigation">
+    <button class="puzzle-nav-back" id="puzzle-back-btn" aria-label="Return to Memory Core">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <polyline points="15 18 9 12 15 6"></polyline>
+      </svg>
+      Memory Core
+    </button>
+    <div class="puzzle-nav-progress" aria-label="Progress">
+      <div class="puzzle-nav-progress-pips" id="progress-pips" aria-hidden="true"></div>
+      <span class="puzzle-nav-label" id="progress-label"></span>
+    </div>
+  </nav>
+
+  <!-- Main interactive page -->
+  <main class="puzzle-page" id="puzzle-page" role="main">
+    
+    <!-- Emoji display window -->
+    <h1 class="emoji-display" id="emoji-box">🦆 🐙 🥑 🐝 🍳 🐦</h1>
+
+    <!-- Transition text box -->
+    <div class="sequencer-message" id="sequencer-msg">It ain't that easy... hahaha.</div>
+
+    <!-- Hidden compatibility controls -->
+    <div style="display:none;">
+      <button id="puzzle-submit-btn">Submit</button>
+      <div id="puzzle-feedback"></div>
+    </div>
+
+    <!-- Password Input (Fixed in bottom-right corner) -->
+    <div class="puzzle-input-wrap puzzle-input-wrap-fixed" id="puzzle-input-wrap">
+      <input
+        type="password"
+        class="puzzle-input"
+        id="puzzle-input"
+        placeholder="Enter the decryption key…"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        aria-label="Decryption key input"
+      >
+      <i class="fa-solid fa-key puzzle-input-icon" id="input-icon" aria-hidden="true"></i>
+    </div>
+  </main>
+
+  <!-- Unlock Success Overlay -->
+  <div class="puzzle-unlock-overlay" id="puzzle-unlock-overlay" aria-hidden="true" role="dialog" aria-label="Memory fragment unlocked" aria-modal="true">
+    <div class="unlock-burst" aria-hidden="true"></div>
+    <div class="unlock-burst unlock-burst-2" aria-hidden="true"></div>
+    <div class="unlock-gem" id="unlock-gem" aria-hidden="true"></div>
+    <p class="unlock-title text-tech" id="unlock-title">Access Granted</p>
+    <p class="unlock-subtitle text-title" id="unlock-subtitle"></p>
+    <p class="unlock-redirect text-mono" id="unlock-redirect"></p>
+  </div>
+
+  <script src="../js/sound.js"></script>
+  <script src="../js/particles.js"></script>
+  <script src="../js/puzzle.js"></script>
+
+  <!-- Multi-stage puzzle logic script -->
+  <script>
+    (function() {
+      const emojiBox = document.getElementById('emoji-box');
+      const msgBox = document.getElementById('sequencer-msg');
+      const inputEl = document.getElementById('puzzle-input');
+      
+      let stage = 1;
+
+      if (inputEl) {
+        inputEl.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            const rawVal = inputEl.value;
+            const cleanVal = rawVal.trim().toLowerCase();
+
+            if (stage === 1) {
+              if (cleanVal === 'clay date') {
+                // Correct answer for stage 1
+                stage = 2;
+                inputEl.value = '';
+                e.stopImmediatePropagation();
+                e.preventDefault();
+
+                if (window.SoundManager) window.SoundManager.playAccessSweep();
+
+                // Fade out first stage emojis
+                emojiBox.style.opacity = 0;
+                emojiBox.style.transform = 'scale(0.95)';
+
+                setTimeout(() => {
+                  // Show the "not that easy" message
+                  msgBox.style.opacity = 1;
+                  msgBox.style.transform = 'scale(1)';
+
+                  setTimeout(() => {
+                    // Hide the message
+                    msgBox.style.opacity = 0;
+                    msgBox.style.transform = 'scale(0.95)';
+
+                    setTimeout(() => {
+                      // Reveal stage 2 emojis
+                      emojiBox.textContent = "🔩 🏝️";
+                      emojiBox.style.opacity = 1;
+                      emojiBox.style.transform = 'scale(1)';
+                    }, 800);
+
+                  }, 2200);
+
+                }, 800);
+
+              } else {
+                // Let it check default to trigger shake/wrong animation in puzzle.js
+                // we do nothing here, letting it bubble up.
+              }
+            } else if (stage === 2) {
+              // Standard behavior: let it bubble to check the final answer "ireland" naturally via puzzle.js
+            }
+          }
+        });
+      }
+    })();
+  </script>
+
+</body>
+</html>

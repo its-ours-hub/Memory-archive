@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PROJECT: REMEMBER // Crystal XIII — The Future</title>
+
+  <!-- Shared design tokens + fonts -->
+  <link rel="stylesheet" href="../css/theme.css">
+  <!-- Shared components (glass-panel, etc.) -->
+  <link rel="stylesheet" href="../css/components.css">
+  <!-- Shared animation keyframes -->
+  <link rel="stylesheet" href="../css/animations.css">
+  <!-- Memory page specific styles -->
+  <link rel="stylesheet" href="../css/memory.css">
+  <!-- Crystal XIII golden override -->
+  <link rel="stylesheet" href="../css/ending.css">
+
+  <!-- FontAwesome icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    /* Golden colour override for Crystal XIII */
+    .memory-crystal-gem {
+      background: linear-gradient(135deg,
+          rgba(255, 255, 255, 0.95) 0%,
+          rgba(255, 220, 160, 0.85) 40%,
+          rgba(255, 180, 80, 0.7) 100%) !important;
+      box-shadow:
+        0 0 20px rgba(255, 210, 100, 0.6),
+        0 0 60px rgba(255, 180, 80, 0.25),
+        inset 0 1px 2px rgba(255, 255, 255, 0.8) !important;
+    }
+
+    .memory-crystal-glow {
+      background: radial-gradient(circle,
+          rgba(255, 210, 100, 0.25) 0%,
+          rgba(255, 140, 40, 0.12) 45%,
+          transparent 70%) !important;
+    }
+
+    .memory-fragment-badge {
+      color: rgba(255, 210, 100, 0.75) !important;
+      border-color: rgba(255, 210, 100, 0.2) !important;
+      background: rgba(255, 180, 60, 0.05) !important;
+    }
+
+    .memory-title {
+      text-shadow:
+        0 0 30px rgba(255, 210, 100, 0.45),
+        0 0 60px rgba(255, 180, 80, 0.15) !important;
+    }
+
+    .memory-divider-gem {
+      background: rgba(255, 210, 100, 0.5) !important;
+      box-shadow: 0 0 8px rgba(255, 180, 80, 0.5) !important;
+    }
+
+    .memory-placeholder {
+      border-color: rgba(255, 210, 100, 0.12) !important;
+    }
+
+    /* Special subtitle for "not happened yet" */
+    .memory-future-note {
+      font-family: var(--font-tech);
+      font-size: 0.6rem;
+      letter-spacing: 0.22em;
+      color: rgba(255, 210, 100, 0.55);
+      text-transform: uppercase;
+      margin-top: -0.4rem;
+      margin-bottom: 1.6rem;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ============================================================
+       MEMORY CONFIGURATION — Crystal XIII (The Future)
+       ============================================================ -->
+  <script>
+    window.MEMORY_CONFIG = {
+      /* Crystal XIII — index 12 */
+      crystalIndex: 12,
+
+      /* Warm golden colour */
+      crystalRgb: '255,200,80',
+
+      /* Archive label */
+      fragmentId: 'CRYSTAL_XIII',
+
+      /* Title */
+      title: 'The Future',
+
+      /* Description */
+      description: `Reserved for the day we finally don't have to count the distance anymore.
+
+The day one of us lands and the other is already there, waiting.
+
+No more goodnight across time zones.
+No more counting days.
+No more missing.
+
+Just us, in the same room, in the same light.
+
+This memory hasn't happened yet.
+But it will.`,
+
+      /* No date — hasn't happened yet */
+      date: 'Yet to be written',
+      coordinates: 'Wherever you are',
+
+      /* No image yet */
+      imagePath: "images/start_image.jpg",
+
+      /* Back to Memory Core */
+      backUrl: '../index.html',
+    };
+  </script>
+
+  <!-- ============================================================
+       OPENING CURTAIN — black overlay, lifted by memory.js
+       ============================================================ -->
+  <div class="memory-curtain" id="memory-curtain" aria-hidden="true"></div>
+
+  <!-- ============================================================
+       ATMOSPHERIC CANVAS + OVERLAYS
+       ============================================================ -->
+  <canvas id="particle-canvas"></canvas>
+  <div class="memory-atmosphere" id="memory-atmosphere" aria-hidden="true"></div>
+  <div id="cursor-glow"></div>
+
+  <!-- ============================================================
+       TOP NAVIGATION
+       ============================================================ -->
+  <nav class="memory-nav" id="memory-nav" role="navigation" aria-label="Memory viewer navigation">
+
+    <!-- Back to Memory Core -->
+    <button class="memory-back-btn" id="memory-back-btn" aria-label="Return to Memory Core">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <polyline points="15 18 9 12 15 6"></polyline>
+      </svg>
+      Memory Core
+    </button>
+
+    <!-- Fragment ID — top right -->
+    <span class="memory-fragment-id-nav text-mono" id="memory-fragment-nav" aria-hidden="true"></span>
+
+  </nav>
+
+  <!-- ============================================================
+       MAIN CONTENT
+       ============================================================ -->
+  <main class="memory-page" id="memory-page" role="main">
+
+    <!-- ── Crystal Stage ──────────────────────────────────── -->
+    <div class="memory-crystal-stage" id="memory-crystal-stage" aria-hidden="true">
+      <div class="memory-crystal-glow"></div>
+      <div class="memory-crystal-gem" id="memory-crystal-gem"></div>
+    </div>
+
+    <!-- ── Header: badge + title ──────────────────────────── -->
+    <header class="memory-header" id="memory-header">
+      <div class="memory-fragment-badge text-tech" id="memory-fragment-badge"></div>
+      <h1 class="memory-title text-title" id="memory-title"></h1>
+      <!-- "Not happened yet" note -->
+      <p class="memory-future-note" id="memory-future-note">This memory has not happened yet.</p>
+    </header>
+
+    <!-- ── Image Panel ────────────────────────────────────── -->
+    <section class="memory-image-panel" id="memory-image-panel" aria-label="Memory photograph">
+      <!-- Real photo (shown when imagePath is set) -->
+      <img class="memory-photo" id="memory-photo" src="" alt="" aria-hidden="true">
+
+      <!-- Placeholder — overridden below to show the future motif -->
+      <div class="memory-placeholder" id="memory-placeholder">
+        <div class="memory-placeholder-icon" aria-hidden="true">
+          <!-- Horizon / future SVG -->
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1">
+            <path d="M3 18 Q12 6 21 18" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+            <circle cx="12" cy="10" r="2" />
+          </svg>
+        </div>
+        <p class="memory-placeholder-text text-mono">
+          Memory photograph not yet taken
+          <span>// awaiting the moment</span>
+        </p>
+      </div>
+    </section>
+
+    <!-- ── Description ────────────────────────────────────── -->
+    <div class="memory-description-wrap" id="memory-description-wrap">
+      <div class="memory-divider" aria-hidden="true">
+        <div class="memory-divider-line"></div>
+        <div class="memory-divider-gem"></div>
+        <div class="memory-divider-line"></div>
+      </div>
+      <p class="memory-description" id="memory-description"></p>
+    </div>
+
+    <!-- ── Footer Metadata ───────────────────────────────── -->
+    <footer class="memory-footer" id="memory-footer">
+      <div class="memory-meta-item">
+        <span class="memory-meta-label text-tech">Memory Date</span>
+        <span class="memory-meta-value text-mono" id="memory-date-val"></span>
+      </div>
+      <div class="memory-meta-item">
+        <span class="memory-meta-label text-tech">Origin</span>
+        <span class="memory-meta-value text-mono" id="memory-coords-val"></span>
+      </div>
+    </footer>
+
+  </main>
+
+  <!-- ============================================================
+       SCRIPTS
+       ============================================================ -->
+  <script src="../js/sound.js"></script>
+  <script src="../js/particles.js"></script>
+  <script src="../js/memory.js"></script>
+
+</body>
+
+</html>

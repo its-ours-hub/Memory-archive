@@ -1,0 +1,143 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Montserrat:ital,wght@0,300;0,400;0,600;1,300&family=Orbitron:wght@400;600;800;900&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap');
+
+:root {
+  /* Colors */
+  --color-bg-dark: #05050c;
+  --color-bg-space: #0b0b18;
+  --color-bg-core: #070712;
+  
+  /* Primary Cyber Purple */
+  --color-primary: #9c27b0;
+  --color-primary-rgb: 156, 39, 176;
+  
+  /* Secondary Nebula Blue */
+  --color-secondary: #00bcd4;
+  --color-secondary-rgb: 0, 188, 212;
+  
+  /* Accent Cosmic Pink */
+  --color-accent: #ff4081;
+  --color-accent-rgb: 255, 64, 129;
+  
+  /* Corrupted State (Warning Red-Pink) */
+  --color-corrupted: #f43f5e;
+  --color-corrupted-rgb: 244, 63, 94;
+
+  /* Restored State (Clean Cyan/Teal) */
+  --color-restored: #10b981;
+  --color-restored-rgb: 16, 185, 129;
+
+  /* Neutrals */
+  --text-main: #f5f5fa;
+  --text-muted: #8e8eaf;
+  --text-dim: #5c5c7d;
+  
+  /* Glassmorphism Variables */
+  --glass-bg: rgba(10, 10, 26, 0.45);
+  --glass-bg-hover: rgba(18, 18, 45, 0.6);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-border-focus: rgba(0, 188, 212, 0.4);
+  --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.45);
+  
+  /* Lights and Glows */
+  --glow-purple: 0 0 20px rgba(156, 39, 176, 0.5), 0 0 40px rgba(156, 39, 176, 0.3);
+  --glow-blue: 0 0 20px rgba(0, 188, 212, 0.5), 0 0 40px rgba(0, 188, 212, 0.3);
+  --glow-pink: 0 0 20px rgba(255, 64, 129, 0.5), 0 0 40px rgba(255, 64, 129, 0.3);
+  --glow-corrupted: 0 0 20px rgba(244, 63, 94, 0.6), 0 0 40px rgba(244, 63, 94, 0.3);
+  --glow-restored: 0 0 20px rgba(16, 185, 129, 0.6), 0 0 40px rgba(16, 185, 129, 0.3);
+  
+  /* Fonts */
+  --font-title: 'Cinzel', serif;
+  --font-tech: 'Orbitron', sans-serif;
+  --font-body: 'Montserrat', sans-serif;
+  --font-mono: 'Space Mono', monospace;
+  
+  /* Layout Transitions */
+  --transition-fast: 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --transition-normal: 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-slow: 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Global Reset & Base Style */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 16px;
+  background-color: var(--color-bg-dark);
+  color: var(--text-main);
+  font-family: var(--font-body);
+  overflow: hidden;
+  height: 100%;
+  width: 100%;
+}
+
+body {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  position: relative;
+  letter-spacing: 0.03em;
+  line-height: 1.6;
+}
+
+/* Custom Scrollbar for Terminals and Panels */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(5, 5, 15, 0.3);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 188, 212, 0.3);
+  border-radius: 4px;
+  transition: background-color var(--transition-fast);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 188, 212, 0.7);
+}
+
+/* Common Typography & Glow Text Utilities */
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+.text-tech {
+  font-family: var(--font-tech);
+}
+
+.text-mono {
+  font-family: var(--font-mono);
+}
+
+.text-title {
+  font-family: var(--font-title);
+}
+
+.glow-text-purple {
+  text-shadow: 0 0 8px rgba(156, 39, 176, 0.6), 0 0 20px rgba(156, 39, 176, 0.3);
+}
+
+.glow-text-blue {
+  text-shadow: 0 0 8px rgba(0, 188, 212, 0.6), 0 0 20px rgba(0, 188, 212, 0.3);
+}
+
+.glow-text-pink {
+  text-shadow: 0 0 8px rgba(255, 64, 129, 0.6), 0 0 20px rgba(255, 64, 129, 0.3);
+}
+
+.glow-text-corrupted {
+  text-shadow: 0 0 8px rgba(244, 63, 94, 0.7), 0 0 20px rgba(244, 63, 94, 0.4);
+}
+
+.glow-text-restored {
+  text-shadow: 0 0 8px rgba(16, 185, 129, 0.7), 0 0 20px rgba(16, 185, 129, 0.4);
+}

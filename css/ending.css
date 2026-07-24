@@ -1,0 +1,389 @@
+/* ==========================================================
+   ENDING SEQUENCE — PROJECT: REMEMBER  [ending.css]
+   Phase 6: The full-archive restored reveal.
+   Layered on top of the Memory Core via .ending-overlay.
+   Emotional, calm, spacious. Not dramatic — intimate.
+   ========================================================== */
+
+
+/* ----------------------------------------------------------
+   OVERLAY — covers entire viewport, sits above everything
+   ---------------------------------------------------------- */
+
+.ending-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  /* Hidden until triggered by JS */
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+
+  /* Deep black backdrop — softens in */
+  background: rgba(3, 3, 10, 0.92);
+  backdrop-filter: blur(0px);
+
+  transition:
+    opacity 2s ease,
+    backdrop-filter 3s ease,
+    visibility 0s linear 2s;
+}
+
+/* Active state — JS adds .active */
+.ending-overlay.active {
+  opacity: 1;
+  pointer-events: all;
+  visibility: visible;
+  backdrop-filter: blur(8px);
+  transition:
+    opacity 2.5s ease,
+    backdrop-filter 3s ease,
+    visibility 0s linear 0s;
+}
+
+
+/* ----------------------------------------------------------
+   AMBIENT BLOOM — radial glow behind the content
+   ---------------------------------------------------------- */
+
+.ending-bloom {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 70% 60% at 50% 50%,
+    rgba(156, 39, 176, 0.12) 0%,
+    rgba(255, 64, 129, 0.06) 40%,
+    rgba(0, 188, 212, 0.04) 70%,
+    transparent 100%
+  );
+  opacity: 0;
+  transition: opacity 4s ease;
+  pointer-events: none;
+}
+
+.ending-overlay.active .ending-bloom {
+  opacity: 1;
+}
+
+
+/* ----------------------------------------------------------
+   CONTENT WRAPPER
+   ---------------------------------------------------------- */
+
+.ending-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  text-align: center;
+  padding: 2rem 2.5rem;
+  max-width: 560px;
+  width: 100%;
+}
+
+
+/* ----------------------------------------------------------
+   PHASES — each phase fades/slides in separately
+   ---------------------------------------------------------- */
+
+.ending-phase {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  width: 100%;
+}
+
+/* Hidden phase awaiting JS reveal */
+.ending-hidden {
+  display: none;
+  opacity: 0;
+}
+
+.ending-hidden.revealed {
+  display: flex;
+  animation: ending-phase-rise 1.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes ending-phase-rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+
+/* ----------------------------------------------------------
+   PHASE 1 — Archive Restored headline + percentage bar
+   ---------------------------------------------------------- */
+
+.ending-system-line {
+  font-family: var(--font-tech);
+  font-size: 0.6rem;
+  letter-spacing: 0.3em;
+  color: var(--color-secondary);
+  text-transform: uppercase;
+  opacity: 0;
+  margin-bottom: 1.2rem;
+  animation: ending-fade-up 1.2s ease 0.4s forwards;
+}
+
+.ending-headline {
+  font-family: var(--font-title);
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: 0.06em;
+  color: var(--text-main);
+  text-shadow:
+    0 0 40px rgba(156, 39, 176, 0.4),
+    0 0 80px rgba(156, 39, 176, 0.15);
+  opacity: 0;
+  margin-bottom: 2rem;
+  animation: ending-fade-up 1.6s cubic-bezier(0.16, 1, 0.3, 1) 0.9s forwards;
+}
+
+/* Percentage bar */
+.ending-percent-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  opacity: 0;
+  animation: ending-fade-up 1.2s ease 1.8s forwards;
+}
+
+.ending-percent-bar-track {
+  width: 240px;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.ending-percent-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg,
+    rgba(156, 39, 176, 0.8),
+    rgba(0, 188, 212, 0.9),
+    rgba(16, 185, 129, 1)
+  );
+  border-radius: 2px;
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.5);
+  transition: width 2.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ending-percent-num {
+  font-family: var(--font-mono);
+  font-size: 2rem;
+  color: var(--color-restored);
+  text-shadow: var(--glow-restored);
+  letter-spacing: 0.08em;
+  transition: all 0.6s ease;
+}
+
+
+/* ----------------------------------------------------------
+   PHASE 2 — Crystal XIII reveal
+   ---------------------------------------------------------- */
+
+.ending-crystal-wrap {
+  position: relative;
+  width: 100px;
+  height: 100px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 2rem;
+}
+
+/* Outer ambient glow */
+.ending-crystal-glow {
+  position: absolute;
+  inset: -30px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.08) 0%,
+    rgba(156, 39, 176, 0.12) 40%,
+    transparent 70%
+  );
+  filter: blur(16px);
+  animation: ending-glow-pulse 4s ease-in-out infinite alternate;
+}
+
+@keyframes ending-glow-pulse {
+  from { opacity: 0.6; transform: scale(0.95); }
+  to   { opacity: 1;   transform: scale(1.12); }
+}
+
+/* The crystal gem itself — white-gold toned */
+.ending-crystal-gem {
+  width: 56px;
+  height: 56px;
+  clip-path: polygon(50% 0%, 85% 25%, 85% 75%, 50% 100%, 15% 75%, 15% 25%);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(255, 220, 160, 0.85) 40%,
+    rgba(255, 180, 80, 0.7) 100%
+  );
+  box-shadow:
+    0 0 20px rgba(255, 210, 100, 0.6),
+    0 0 50px rgba(255, 180, 80, 0.25),
+    inset 0 1px 2px rgba(255, 255, 255, 0.8);
+  animation: ending-gem-float 6s ease-in-out infinite;
+}
+
+@keyframes ending-gem-float {
+  0%, 100% { transform: translateY(0)    scale(1); }
+  50%       { transform: translateY(-8px) scale(1.04); }
+}
+
+/* Orbiting rings */
+.ending-crystal-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 210, 100, 0.18);
+  animation: ending-ring-spin linear infinite;
+}
+
+.ending-crystal-ring-1 {
+  width: 90px;
+  height: 90px;
+  border-color: rgba(255, 210, 100, 0.14);
+  animation-duration: 12s;
+}
+
+.ending-crystal-ring-2 {
+  width: 118px;
+  height: 118px;
+  border-color: rgba(156, 39, 176, 0.10);
+  animation-duration: 20s;
+  animation-direction: reverse;
+}
+
+@keyframes ending-ring-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* Crystal XIII label */
+.ending-crystal-id {
+  font-family: var(--font-tech);
+  font-size: 0.6rem;
+  letter-spacing: 0.3em;
+  color: rgba(255, 210, 100, 0.7);
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+}
+
+.ending-crystal-title {
+  font-family: var(--font-title);
+  font-size: clamp(1.6rem, 4vw, 2.4rem);
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  color: var(--text-main);
+  text-shadow:
+    0 0 30px rgba(255, 210, 100, 0.4),
+    0 0 60px rgba(255, 180, 80, 0.15);
+  margin-bottom: 0.6rem;
+}
+
+.ending-crystal-subtitle {
+  font-family: var(--font-tech);
+  font-size: 0.62rem;
+  letter-spacing: 0.18em;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  margin-bottom: 0;
+}
+
+/* Horizontal rule divider */
+.ending-divider {
+  width: 60px;
+  height: 1px;
+  background: linear-gradient(90deg,
+    transparent,
+    rgba(255, 210, 100, 0.35),
+    transparent
+  );
+  margin: 1.8rem auto;
+}
+
+/* The description text */
+.ending-crystal-desc {
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 300;
+  font-style: italic;
+  line-height: 1.8;
+  color: var(--text-muted);
+  max-width: 380px;
+  margin-bottom: 2.4rem;
+}
+
+/* CTA Button — warm gold variant of glow-button */
+.ending-cta {
+  font-size: 0.75rem;
+  letter-spacing: 0.2em;
+  padding: 0.9rem 2.4rem;
+  border: 1px solid rgba(255, 210, 100, 0.3);
+  color: rgba(255, 210, 100, 0.9);
+  background: rgba(255, 180, 80, 0.06);
+  box-shadow:
+    0 0 20px rgba(255, 180, 80, 0.15),
+    inset 0 0 20px rgba(255, 180, 80, 0.04);
+  transition: all 0.4s ease;
+}
+
+.ending-cta:hover {
+  border-color: rgba(255, 210, 100, 0.7);
+  color: #fff;
+  background: rgba(255, 180, 80, 0.14);
+  box-shadow:
+    0 0 35px rgba(255, 180, 80, 0.35),
+    0 0 60px rgba(255, 180, 80, 0.12),
+    inset 0 0 20px rgba(255, 180, 80, 0.08);
+  transform: translateY(-2px);
+}
+
+
+/* ----------------------------------------------------------
+   SHARED ENTRANCE ANIMATION
+   ---------------------------------------------------------- */
+
+@keyframes ending-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+
+/* ----------------------------------------------------------
+   RESPONSIVE
+   ---------------------------------------------------------- */
+
+@media (max-width: 500px) {
+  .ending-headline   { font-size: 1.8rem; }
+  .ending-content    { padding: 2rem 1.2rem; }
+  .ending-crystal-title { font-size: 1.5rem; }
+}

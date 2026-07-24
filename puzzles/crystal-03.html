@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PROJECT: REMEMBER // Memory Fragment</title>
+
+  <!-- Shared design tokens + fonts -->
+  <link rel="stylesheet" href="../css/theme.css">
+  <!-- Shared components (glow-button, glass-panel, etc.) -->
+  <link rel="stylesheet" href="../css/components.css">
+  <!-- Shared animation keyframes -->
+  <link rel="stylesheet" href="../css/animations.css">
+  <!-- Puzzle-specific layout & states -->
+  <link rel="stylesheet" href="../css/puzzle.css">
+
+  <!-- FontAwesome (lock / key icons) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    /* Main layout setup */
+    .puzzle-page {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      width: 100%;
+      text-align: center;
+      padding: 4rem 2rem 8rem 2rem;
+    }
+
+    /* Hide unneeded elements from template */
+    .puzzle-crystal-preview,
+    .puzzle-subtitle,
+    .puzzle-clue-panel,
+    .puzzle-actions,
+    .puzzle-feedback {
+      display: none !important;
+    }
+
+    /* Large puzzle image styling */
+    .puzzle-image-panel {
+      margin-top: 1.5rem;
+      border: 1px solid rgba(16, 185, 129, 0.2);
+      border-radius: 14px;
+      overflow: hidden;
+      background: rgba(16, 185, 129, 0.04);
+      max-width: 600px;
+      width: 100%;
+      box-shadow: var(--glass-shadow);
+    }
+    
+    .puzzle-img {
+      width: 100%;
+      height: auto;
+      max-height: 50vh;
+      object-fit: contain;
+      display: block;
+      filter: brightness(0.85) contrast(1.05);
+      transition: filter 0.5s ease;
+    }
+    
+    .puzzle-img:hover {
+      filter: brightness(1) contrast(1.1);
+    }
+
+    .image-placeholder {
+      width: 100%;
+      height: 250px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      color: rgba(16, 185, 129, 0.45);
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.1em;
+    }
+
+    .image-placeholder i {
+      font-size: 2.5rem;
+      opacity: 0.5;
+    }
+
+    /* Instruction text */
+    .puzzle-title {
+      font-family: var(--font-title);
+      font-size: clamp(1.5rem, 4vw, 2.2rem);
+      font-weight: 300;
+      letter-spacing: 0.1em;
+      color: var(--text-main);
+      background: none !important;
+      -webkit-text-fill-color: initial !important;
+      text-shadow: 0 0 15px rgba(255, 255, 255, 0.15);
+      margin-bottom: 0;
+    }
+
+    /* Fixed bottom-right password input */
+    .puzzle-input-wrap-fixed {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      width: 280px;
+      z-index: 100;
+      margin-bottom: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============================================================
+       PUZZLE CONFIGURATION — Crystal IV (Index 3)
+       ============================================================ -->
+  <script>
+    window.PUZZLE_CONFIG = {
+      crystalIndex: 3,
+      crystalRgb: '16,185,129', // Teal
+      title:    'Find the text.',
+      subtitle: '',
+      clue: '',
+      answer: 'nova',
+      hint: null,
+      restoredBefore: 3,
+      redirectUrl: '../index.html',
+      redirectDelay: 3500,
+      nextHint: 'Find something.',
+    };
+  </script>
+
+  <!-- Atmospheric background -->
+  <canvas id="particle-canvas"></canvas>
+  <div class="puzzle-vignette" aria-hidden="true"></div>
+  <div id="cursor-glow"></div>
+
+  <!-- Top Navigation -->
+  <nav class="puzzle-nav" role="navigation" aria-label="Puzzle navigation">
+    <button class="puzzle-nav-back" id="puzzle-back-btn" aria-label="Return to Memory Core">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <polyline points="15 18 9 12 15 6"></polyline>
+      </svg>
+      Memory Core
+    </button>
+    <div class="puzzle-nav-progress" aria-label="Progress">
+      <div class="puzzle-nav-progress-pips" id="progress-pips" aria-hidden="true"></div>
+      <span class="puzzle-nav-label" id="progress-label"></span>
+    </div>
+  </nav>
+
+  <!-- Main Content Card -->
+  <main class="puzzle-page" id="puzzle-page" role="main">
+    <h1 class="puzzle-title text-title" id="puzzle-title">Find the text.</h1>
+
+    <!-- Image panel -->
+    <div class="puzzle-image-panel">
+      <img
+        class="puzzle-img"
+        id="puzzle-image"
+        src="../images/bike.PNG"
+        alt="Mystery Puzzle Visual"
+        onerror="this.style.display='none'; document.getElementById('img-placeholder').style.display='flex';"
+      >
+      <div class="image-placeholder" id="img-placeholder" style="display:none;">
+        <i class="fa-solid fa-image"></i>
+        <span>// puzzle image pending upload //</span>
+        <span style="opacity:0.6;">(images/bike.PNG)</span>
+      </div>
+    </div>
+
+    <!-- Hidden compatibility controls -->
+    <div style="display:none;">
+      <button id="puzzle-submit-btn">Submit</button>
+      <div id="puzzle-feedback"></div>
+    </div>
+
+    <!-- Password Input (Fixed in bottom-right corner) -->
+    <div class="puzzle-input-wrap puzzle-input-wrap-fixed" id="puzzle-input-wrap">
+      <input
+        type="password"
+        class="puzzle-input"
+        id="puzzle-input"
+        placeholder="Enter the decryption key…"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        aria-label="Decryption key input"
+      >
+      <i class="fa-solid fa-key puzzle-input-icon" id="input-icon" aria-hidden="true"></i>
+    </div>
+  </main>
+
+  <!-- Unlock Success Overlay -->
+  <div class="puzzle-unlock-overlay" id="puzzle-unlock-overlay" aria-hidden="true" role="dialog" aria-label="Memory fragment unlocked" aria-modal="true">
+    <div class="unlock-burst" aria-hidden="true"></div>
+    <div class="unlock-burst unlock-burst-2" aria-hidden="true"></div>
+    <div class="unlock-gem" id="unlock-gem" aria-hidden="true"></div>
+    <p class="unlock-title text-tech" id="unlock-title">Access Granted</p>
+    <p class="unlock-subtitle text-title" id="unlock-subtitle"></p>
+    <p class="unlock-next-hint text-mono" id="unlock-next-hint" style="font-size:0.62rem;color:rgba(16,185,129,0.6);letter-spacing:0.1em;margin-top:0.5rem;font-style:italic;opacity:0;transition:opacity 1s ease;"></p>
+    <p class="unlock-redirect text-mono" id="unlock-redirect"></p>
+  </div>
+
+  <script src="../js/sound.js"></script>
+  <script src="../js/particles.js"></script>
+  <script src="../js/puzzle.js"></script>
+
+  <!-- Inject next-puzzle hint after solve -->
+  <script>
+    document.addEventListener('puzzle:solved', () => {
+      const el = document.getElementById('unlock-next-hint');
+      const cfg = window.PUZZLE_CONFIG;
+      if (el && cfg && cfg.nextHint) {
+        setTimeout(() => {
+          el.textContent = '// ' + cfg.nextHint;
+          el.style.opacity = '1';
+        }, 1800);
+      }
+    });
+  </script>
+
+</body>
+</html>

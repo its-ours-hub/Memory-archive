@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PROJECT: REMEMBER // One Last Memory</title>
+
+  <!-- Shared design tokens + fonts -->
+  <link rel="stylesheet" href="../css/theme.css">
+  <!-- Shared components (glow-button, glass-panel, etc.) -->
+  <link rel="stylesheet" href="../css/components.css">
+  <!-- Shared animation keyframes -->
+  <link rel="stylesheet" href="../css/animations.css">
+  <!-- Puzzle-specific layout & states -->
+  <link rel="stylesheet" href="../css/puzzle.css">
+
+  <!-- FontAwesome (lock / key icons) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    /* Absolute center page layout */
+    .puzzle-page {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      text-align: center;
+      padding: 4rem 2rem;
+    }
+
+    /* Hide standard template displays */
+    .puzzle-crystal-preview,
+    .puzzle-subtitle,
+    .puzzle-clue-panel,
+    .puzzle-actions,
+    .puzzle-feedback,
+    .puzzle-input-wrap {
+      display: none !important;
+    }
+
+    /* Warm, reflective styling for the final crystal */
+    body {
+      background: radial-gradient(circle at center, rgba(52, 211, 153, 0.04) 0%, #05050c 100%) !important;
+    }
+
+    .puzzle-title {
+      font-family: var(--font-title);
+      font-size: clamp(2rem, 6vw, 3.2rem);
+      font-weight: 400;
+      color: rgba(52, 211, 153, 0.85); /* Emerald green theme */
+      text-shadow: 0 0 25px rgba(52, 211, 153, 0.35);
+      background: none !important;
+      -webkit-text-fill-color: initial !important;
+      margin-bottom: 1.5rem;
+      letter-spacing: 0.08em;
+    }
+
+    /* Memory Prompts Grid */
+    .prompts-container {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.8rem;
+      max-width: 600px;
+      margin-bottom: 2.5rem;
+    }
+    .prompt-bubble {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: rgba(255, 255, 255, 0.5);
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 0.5rem 1rem;
+      border-radius: 30px;
+      letter-spacing: 0.05em;
+      transition: border-color 0.4s ease, color 0.4s ease;
+      cursor: default;
+    }
+    .prompt-bubble:hover {
+      border-color: rgba(52, 211, 153, 0.4);
+      color: rgba(52, 211, 153, 0.8);
+    }
+
+    /* Custom Multiline text area */
+    .memory-textarea-wrap {
+      width: 100%;
+      max-width: 600px;
+      position: relative;
+      margin-bottom: 2rem;
+    }
+    .memory-textarea {
+      width: 100%;
+      height: 180px;
+      background: rgba(8, 8, 22, 0.55);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      padding: 1.2rem;
+      font-family: var(--font-body);
+      font-size: 0.95rem;
+      line-height: 1.7;
+      color: var(--text-main);
+      outline: none;
+      resize: none;
+      transition: border-color var(--transition-normal), box-shadow var(--transition-normal);
+      backdrop-filter: blur(8px);
+    }
+    .memory-textarea:focus {
+      border-color: rgba(52, 211, 153, 0.45);
+      box-shadow: 0 0 25px rgba(52, 211, 153, 0.1);
+    }
+    .memory-textarea::placeholder {
+      font-family: var(--font-body);
+      color: var(--text-dim);
+      font-style: italic;
+    }
+
+    /* Action button */
+    .submit-button-wrap {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.2rem;
+    }
+    .custom-submit-btn {
+      width: 100%;
+      max-width: 280px;
+      padding: 1rem 2rem;
+      font-size: 0.82rem;
+      font-family: var(--font-tech);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      --color-primary-rgb: 52, 211, 153; /* Emerald green theme */
+    }
+
+    /* Warning message */
+    .custom-feedback {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--color-corrupted);
+      min-height: 1.5rem;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      letter-spacing: 0.05em;
+    }
+    .custom-feedback.visible {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============================================================
+       PUZZLE CONFIGURATION — Crystal XII (Index 11)
+       ============================================================ -->
+  <script>
+    window.PUZZLE_CONFIG = {
+      crystalIndex: 11,
+      crystalRgb: '52,211,153', // Emerald green
+      title:    'One Last Memory',
+      subtitle: '',
+      clue: '',
+      answer: 'temp-unused-solved',
+      hint: null,
+      restoredBefore: 11,
+      redirectUrl: '../index.html',
+      redirectDelay: 5000,
+      nextHint: null,
+    };
+  </script>
+
+  <!-- Atmospheric background -->
+  <canvas id="particle-canvas"></canvas>
+  <div class="puzzle-vignette" aria-hidden="true"></div>
+  <div id="cursor-glow"></div>
+
+  <!-- Top Navigation -->
+  <nav class="puzzle-nav" role="navigation" aria-label="Puzzle navigation">
+    <button class="puzzle-nav-back" id="puzzle-back-btn" aria-label="Return to Memory Core">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <polyline points="15 18 9 12 15 6"></polyline>
+      </svg>
+      Memory Core
+    </button>
+    <div class="puzzle-nav-progress" aria-label="Progress">
+      <div class="puzzle-nav-progress-pips" id="progress-pips" aria-hidden="true"></div>
+      <span class="puzzle-nav-label" id="progress-label"></span>
+    </div>
+  </nav>
+
+  <!-- Reflective Text Area Screen -->
+  <main class="puzzle-page" id="puzzle-page" role="main">
+    <h1 class="puzzle-title text-title" id="puzzle-title">One Last Memory</h1>
+
+    <!-- Memory prompts grid -->
+    <div class="prompts-container">
+      <div class="prompt-bubble">untold dates.....</div>
+      <div class="prompt-bubble">bike rides.....</div>
+      <div class="prompt-bubble">sneakouts.....</div>
+      <div class="prompt-bubble">voice notes.....</div>
+      <div class="prompt-bubble">shared songs.....</div>
+      <div class="prompt-bubble">midnights.....</div>
+    </div>
+
+    <!-- Multiline Text Area -->
+    <div class="memory-textarea-wrap">
+      <textarea 
+        class="memory-textarea" 
+        id="memory-textbox" 
+        placeholder="Tell me everything you remember..."
+      ></textarea>
+    </div>
+
+    <!-- Submit buttons & feedback -->
+    <div class="submit-button-wrap">
+      <button class="glow-button custom-submit-btn" id="custom-submit">Submit Memory</button>
+      <div class="custom-feedback" id="custom-feedback"></div>
+    </div>
+
+    <!-- Hidden compatibility controls -->
+    <div style="display:none;">
+      <button id="puzzle-submit-btn">Submit</button>
+      <div id="puzzle-feedback"></div>
+      <input type="password" id="puzzle-input" value="temp-unused-solved">
+    </div>
+  </main>
+
+  <!-- Unlock Success Overlay -->
+  <div class="puzzle-unlock-overlay" id="puzzle-unlock-overlay" aria-hidden="true" role="dialog" aria-label="Memory fragment unlocked" aria-modal="true">
+    <div class="unlock-burst" aria-hidden="true"></div>
+    <div class="unlock-burst unlock-burst-2" aria-hidden="true"></div>
+    <div class="unlock-gem" id="unlock-gem" aria-hidden="true"></div>
+    <p class="unlock-title text-tech" id="unlock-title">✨ Access Granted ✨</p>
+    <p class="unlock-subtitle text-title" id="unlock-subtitle" style="margin-top: 1rem; line-height: 1.8;"></p>
+    <p class="unlock-redirect text-mono" id="unlock-redirect" style="margin-top: 1.5rem;"></p>
+  </div>
+
+  <script src="../js/sound.js"></script>
+  <script src="../js/particles.js"></script>
+  <script src="../js/puzzle.js"></script>
+
+  <!-- Reflective Text Checker Script -->
+  <script>
+    (function() {
+      const textbox = document.getElementById('memory-textbox');
+      const submitBtn = document.getElementById('custom-submit');
+      const feedback = document.getElementById('custom-feedback');
+      const subtitleEl = document.getElementById('unlock-subtitle');
+
+      submitBtn.addEventListener('click', () => {
+        const text = textbox.value.trim();
+        
+        // Count words by splitting on whitespaces
+        const words = text ? text.split(/\s+/) : [];
+        
+        if (words.length >= 60) {
+          // Hide feedback
+          feedback.classList.remove('visible');
+
+          // Change success subtitle dynamically before triggering animation
+          if (subtitleEl) {
+            subtitleEl.innerHTML = "Every memory recovered.<br><br>Memory Archive Complete.";
+          }
+
+          // Trigger access sweep audio
+          if (window.SoundManager) window.SoundManager.playAccessSweep();
+
+          // Resolve puzzle using the puzzle.js engine
+          if (window.Puzzle) {
+            window.Puzzle.restoreCrystal();
+          }
+        } else {
+          // Play mistake/glitch audio
+          if (window.SoundManager) window.SoundManager.playGlitch();
+
+          // Display reminder notice
+          feedback.textContent = "Keep remembering... there's still more to tell.";
+          feedback.classList.add('visible');
+
+          // Auto fade out notice after a few seconds
+          setTimeout(() => {
+            feedback.classList.remove('visible');
+          }, 4000);
+        }
+      });
+    })();
+  </script>
+
+</body>
+</html>

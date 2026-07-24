@@ -1,0 +1,164 @@
+/* Main Structure and Screens System */
+
+#particle-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, var(--color-bg-space) 0%, var(--color-bg-dark) 100%);
+}
+
+/* Ambient Radial Ambient Lighting Shadows in Corners */
+.cinematic-vignette {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+  background: 
+    radial-gradient(circle at 15% 15%, rgba(156, 39, 176, 0.08) 0%, transparent 40%),
+    radial-gradient(circle at 85% 85%, rgba(0, 188, 212, 0.08) 0%, transparent 40%),
+    radial-gradient(circle at 50% 20%, rgba(255, 64, 129, 0.04) 0%, transparent 35%),
+    radial-gradient(ellipse at center, transparent 30%, rgba(5, 5, 12, 0.9) 100%);
+}
+
+/* Dynamic flashlight/cursor glow overlay */
+#cursor-glow {
+  position: absolute;
+  width: 500px;
+  height: 500px;
+  background: radial-gradient(circle, rgba(0, 188, 212, 0.06) 0%, rgba(156, 39, 176, 0.03) 40%, transparent 70%);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  transition: width 0.3s ease, height 0.3s ease;
+}
+
+#cursor-glow.interactive-hover {
+  width: 650px;
+  height: 650px;
+  background: radial-gradient(circle, rgba(255, 64, 129, 0.08) 0%, rgba(0, 188, 212, 0.04) 50%, transparent 75%);
+}
+
+/* Base Screens Setup */
+.screen-container {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  z-index: 4;
+  overflow: hidden;
+}
+
+.screen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.2s cubic-bezier(0.16, 1, 0.3, 1), transform 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: scale(1.02);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 2rem;
+}
+
+.screen.active {
+  opacity: 1;
+  pointer-events: all;
+  transform: scale(1);
+}
+
+/* Global Grid System */
+.grid-layout {
+  display: grid;
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 1200px;
+}
+
+/* Global Audio Controls */
+.audio-controller {
+  position: fixed;
+  top: 1.5rem;
+  right: 1.5rem;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.audio-toggle {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  color: var(--text-muted);
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  backdrop-filter: blur(8px);
+  transition: var(--transition-normal);
+  box-shadow: var(--glass-shadow);
+}
+
+.audio-toggle:hover {
+  border-color: var(--color-secondary);
+  color: var(--color-secondary);
+  box-shadow: var(--glow-blue);
+  transform: translateY(-2px);
+}
+
+.audio-status {
+  font-family: var(--font-tech);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-dim);
+  transition: var(--transition-fast);
+}
+
+.audio-toggle.active + .audio-status {
+  color: var(--color-secondary);
+}
+
+/* Audio waves animation in controls */
+.sound-waves {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+
+.sound-waves span {
+  width: 2px;
+  background-color: var(--text-muted);
+  border-radius: 1px;
+  transition: height 0.1s ease;
+}
+
+.audio-toggle.active .sound-waves span {
+  background-color: var(--color-secondary);
+  animation: dynamic-wave 1.2s ease infinite alternate;
+}
+
+.audio-toggle.active .sound-waves span:nth-child(1) { animation-delay: 0.1s; }
+.audio-toggle.active .sound-waves span:nth-child(2) { animation-delay: 0.3s; }
+.audio-toggle.active .sound-waves span:nth-child(3) { animation-delay: 0.0s; }
+.audio-toggle.active .sound-waves span:nth-child(4) { animation-delay: 0.4s; }
+
+@keyframes dynamic-wave {
+  0% { height: 2px; }
+  100% { height: 12px; }
+}

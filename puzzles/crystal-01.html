@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PROJECT: REMEMBER // Memory Fragment</title>
+
+  <!-- Shared design tokens + fonts -->
+  <link rel="stylesheet" href="../css/theme.css">
+  <!-- Shared components (glow-button, glass-panel, etc.) -->
+  <link rel="stylesheet" href="../css/components.css">
+  <!-- Shared animation keyframes -->
+  <link rel="stylesheet" href="../css/animations.css">
+  <!-- Puzzle-specific layout & states -->
+  <link rel="stylesheet" href="../css/puzzle.css">
+
+  <!-- FontAwesome (lock / key icons) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    /* Absolute center design */
+    .puzzle-page {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      width: 100%;
+      text-align: center;
+      padding: 2rem;
+    }
+
+    /* Override/hide default card visuals for extreme minimalism */
+    .puzzle-crystal-preview,
+    .puzzle-subtitle,
+    .puzzle-clue-panel,
+    .puzzle-actions,
+    .puzzle-feedback {
+      display: none !important;
+    }
+
+    /* Fixed bottom-right password input */
+    .puzzle-input-wrap-fixed {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      width: 280px;
+      z-index: 100;
+      margin-bottom: 0;
+    }
+
+    /* Central prompt text */
+    .puzzle-title {
+      font-family: var(--font-title);
+      font-size: clamp(1.5rem, 5vw, 2.5rem);
+      font-weight: 300;
+      letter-spacing: 0.08em;
+      color: var(--text-main);
+      background: none !important;
+      -webkit-text-fill-color: initial !important;
+      text-shadow: 0 0 15px rgba(255, 255, 255, 0.15);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+      margin-bottom: 0;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ============================================================
+       PUZZLE CONFIGURATION — Crystal II (Index 1)
+       ============================================================ -->
+  <script>
+    window.PUZZLE_CONFIG = {
+      crystalIndex: 1,
+      crystalRgb: '0,188,212', // Cyan
+      title: 'Enter password',
+      subtitle: '',
+      clue: '',
+      answer: 'again later',
+      hint: null,
+      restoredBefore: 1,
+      redirectUrl: '../index.html',
+      redirectDelay: 3500,
+      nextHint: 'Decode the pattern.',
+    };
+  </script>
+
+  <!-- Atmospheric background -->
+  <canvas id="particle-canvas"></canvas>
+  <div class="puzzle-vignette" aria-hidden="true"></div>
+  <div id="cursor-glow"></div>
+
+  <!-- Top Navigation -->
+  <nav class="puzzle-nav" role="navigation" aria-label="Puzzle navigation">
+    <button class="puzzle-nav-back" id="puzzle-back-btn" aria-label="Return to Memory Core">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <polyline points="15 18 9 12 15 6"></polyline>
+      </svg>
+      Memory Core
+    </button>
+    <div class="puzzle-nav-progress" aria-label="Progress">
+      <div class="puzzle-nav-progress-pips" id="progress-pips" aria-hidden="true"></div>
+      <span class="puzzle-nav-label" id="progress-label"></span>
+    </div>
+  </nav>
+
+  <!-- Centered Interactive Text -->
+  <main class="puzzle-page" id="puzzle-page" role="main">
+    <h1 class="puzzle-title text-title" id="puzzle-title">Enter password</h1>
+
+    <!-- Hidden standard input but referenced for puzzle.js integration -->
+    <div style="display:none;">
+      <button id="puzzle-submit-btn">Submit</button>
+      <div id="puzzle-feedback"></div>
+    </div>
+
+    <!-- Password Input (Fixed in bottom-right corner) -->
+    <div class="puzzle-input-wrap puzzle-input-wrap-fixed" id="puzzle-input-wrap">
+      <input type="password" class="puzzle-input" id="puzzle-input" placeholder="Enter the decryption key…"
+        autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Decryption key input">
+      <i class="fa-solid fa-key puzzle-input-icon" id="input-icon" aria-hidden="true"></i>
+    </div>
+  </main>
+
+  <!-- Unlock Success Overlay -->
+  <div class="puzzle-unlock-overlay" id="puzzle-unlock-overlay" aria-hidden="true" role="dialog"
+    aria-label="Memory fragment unlocked" aria-modal="true">
+    <div class="unlock-burst" aria-hidden="true"></div>
+    <div class="unlock-burst unlock-burst-2" aria-hidden="true"></div>
+    <div class="unlock-gem" id="unlock-gem" aria-hidden="true"></div>
+    <p class="unlock-title text-tech" id="unlock-title">Access Granted</p>
+    <p class="unlock-subtitle text-title" id="unlock-subtitle"></p>
+    <p class="unlock-next-hint text-mono" id="unlock-next-hint"
+      style="font-size:0.62rem;color:rgba(0,188,212,0.6);letter-spacing:0.1em;margin-top:0.5rem;font-style:italic;opacity:0;transition:opacity 1s ease;">
+    </p>
+    <p class="unlock-redirect text-mono" id="unlock-redirect"></p>
+  </div>
+
+  <script src="../js/sound.js"></script>
+  <script src="../js/particles.js"></script>
+  <script src="../js/puzzle.js"></script>
+
+  <!-- Custom interaction sequence logic for Crystal II -->
+  <script>
+    (function () {
+      const inputEl = document.getElementById('puzzle-input');
+      const titleEl = document.getElementById('puzzle-title');
+
+      /*
+       * State machine — tracks which step the player is currently on.
+       *
+       *  0 → title: "Enter password"        → correct input: "password"
+       *  1 → title: "Password is incorrect"  → correct input: "incorrect"
+       *  2 → title: "Try again"              → correct input: "again"
+       *  3 → title: "Please try again later" → correct input: "again later"  (→ solve)
+       */
+      let step = 0;
+
+      const STEPS = [
+        { expect: 'password',    next: 'Password is incorrect' },
+        { expect: 'incorrect',   next: 'Try again' },
+        { expect: 'again',       next: 'Please try again later' },
+        // step 3 → 'again later' falls through to puzzle.js (the config answer)
+      ];
+
+      function fadeTitle(newText) {
+        titleEl.style.opacity = '0';
+        titleEl.style.transform = 'scale(0.95)';
+        setTimeout(() => {
+          titleEl.textContent = newText;
+          titleEl.style.opacity = '1';
+          titleEl.style.transform = 'scale(1)';
+        }, 300);
+      }
+
+      if (inputEl) {
+        inputEl.addEventListener('keydown', (e) => {
+          if (e.key !== 'Enter') return;
+
+          const val = inputEl.value.trim().toLowerCase();
+
+          if (step < STEPS.length) {
+            // Prevent puzzle.js from running validation
+            e.stopImmediatePropagation();
+            e.preventDefault();
+
+            if (val === STEPS[step].expect) {
+              // Correct input for this step — advance
+              step++;
+              fadeTitle(STEPS[step - 1].next);
+              inputEl.value = '';
+              if (window.SoundManager) window.SoundManager.playGlitch();
+            } else {
+              // Wrong input at this step — shake input via puzzle.js handler if needed,
+              // but here we just clear the input to keep the sequence clean.
+              inputEl.value = '';
+              // Gently shake the input field to show failure using a class
+              inputEl.classList.add('error');
+              setTimeout(() => inputEl.classList.remove('error'), 600);
+              if (window.SoundManager) window.SoundManager.playGlitch();
+            }
+          } else {
+            // We are at step 3. The expected input to unlock is "again later".
+            // If the user inputs "again later", let the event bubble to puzzle.js
+            // which will match against PUZZLE_CONFIG.answer and solve.
+            // If it's anything else, clear it and shake.
+            if (val !== 'again later') {
+              e.stopImmediatePropagation();
+              e.preventDefault();
+              inputEl.value = '';
+              inputEl.classList.add('error');
+              setTimeout(() => inputEl.classList.remove('error'), 600);
+              if (window.SoundManager) window.SoundManager.playGlitch();
+            }
+          }
+        }, true); // capture phase so it runs before puzzle.js keydown handler
+      }
+
+      document.addEventListener('puzzle:solved', () => {
+        const el = document.getElementById('unlock-next-hint');
+        const cfg = window.PUZZLE_CONFIG;
+        if (el && cfg && cfg.nextHint) {
+          setTimeout(() => {
+            el.textContent = '// ' + cfg.nextHint;
+            el.style.opacity = '1';
+          }, 1800);
+        }
+      });
+    })();
+  </script>
+
+</body>
+
+</html>

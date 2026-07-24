@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Title overwritten by memory.js from MEMORY_CONFIG -->
+  <title>PROJECT: REMEMBER // Recovered Memory</title>
+
+  <!-- Shared design tokens + fonts -->
+  <link rel="stylesheet" href="../css/theme.css">
+  <!-- Shared components (glass-panel, etc.) -->
+  <link rel="stylesheet" href="../css/components.css">
+  <!-- Shared animation keyframes -->
+  <link rel="stylesheet" href="../css/animations.css">
+  <!-- Memory page specific styles -->
+  <link rel="stylesheet" href="../css/memory.css">
+
+  <!-- FontAwesome icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+  <!-- ============================================================
+       MEMORY CONFIGURATION
+       When duplicating this template, change ONLY this block.
+       One file per crystal — name it crystal-00.html, crystal-01.html etc.
+       ============================================================ -->
+  <script>
+    window.MEMORY_CONFIG = {
+      /* Which crystal (0-based, must match crystalIndex in puzzle config) */
+      crystalIndex: 0,
+
+      /* Crystal colour — matches CRYSTAL_COLORS[index] in memory-core.js */
+      crystalRgb: '156,39,176',   // purple
+
+      /* Archive label shown in the badge and nav */
+      fragmentId: 'FRAGMENT_01',
+
+      /* The memory's display name */
+      title: 'The First Spark',
+
+      /* The emotional description — use backtick strings for line breaks */
+      description: `A rainy Tuesday night in Manhattan.
+A sunny morning somewhere else in the world.
+
+We stayed on a call for eight hours without realising the sun had risen.
+We spoke about nothing, and yet, we spoke about everything.
+
+This is where it began.`,
+
+      /* Metadata shown in the footer */
+      date:        'July 14, 2024',
+      coordinates: '40.71° N, 74.00° W',
+
+      /* Optional photo — relative to this file, or null for placeholder */
+      imagePath: null,
+      /* Example: imagePath: '../assets/memories/crystal-01.jpg', */
+
+      /* Where the back button navigates */
+      backUrl: '../index.html',
+    };
+  </script>
+
+  <!-- ============================================================
+       OPENING CURTAIN — black overlay, lifted by memory.js
+       ============================================================ -->
+  <div class="memory-curtain" id="memory-curtain" aria-hidden="true"></div>
+
+  <!-- ============================================================
+       ATMOSPHERIC CANVAS + OVERLAYS
+       ============================================================ -->
+  <canvas id="particle-canvas"></canvas>
+  <div class="memory-atmosphere" id="memory-atmosphere" aria-hidden="true"></div>
+  <div id="cursor-glow"></div>
+
+  <!-- ============================================================
+       TOP NAVIGATION — appears last, after content has settled
+       ============================================================ -->
+  <nav class="memory-nav" id="memory-nav" role="navigation" aria-label="Memory viewer navigation">
+
+    <!-- Back to Memory Core -->
+    <button
+      class="memory-back-btn"
+      id="memory-back-btn"
+      aria-label="Return to Memory Core"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <polyline points="15 18 9 12 15 6"></polyline>
+      </svg>
+      Memory Core
+    </button>
+
+    <!-- Fragment ID — top right -->
+    <span
+      class="memory-fragment-id-nav text-mono"
+      id="memory-fragment-nav"
+      aria-hidden="true"
+    ></span>
+
+  </nav>
+
+  <!-- ============================================================
+       MAIN CONTENT
+       ============================================================ -->
+  <main class="memory-page" id="memory-page" role="main">
+
+    <!-- ── Crystal Stage ────────────────────────────────────── -->
+    <div class="memory-crystal-stage" id="memory-crystal-stage" aria-hidden="true">
+      <!-- Ambient bloom behind the crystal -->
+      <div class="memory-crystal-glow"></div>
+      <!-- The large hex crystal gem -->
+      <div class="memory-crystal-gem" id="memory-crystal-gem"></div>
+    </div>
+
+    <!-- ── Header: badge + title ──────────────────────────── -->
+    <header class="memory-header" id="memory-header">
+      <div class="memory-fragment-badge text-tech" id="memory-fragment-badge"></div>
+      <h1 class="memory-title text-title" id="memory-title"></h1>
+    </header>
+
+    <!-- ── Image Panel ────────────────────────────────────── -->
+    <section
+      class="memory-image-panel"
+      id="memory-image-panel"
+      aria-label="Memory photograph"
+    >
+      <!-- Top accent line rendered by CSS ::before -->
+
+      <!-- Real photo (shown when imagePath is set in config) -->
+      <img
+        class="memory-photo"
+        id="memory-photo"
+        src=""
+        alt=""
+        aria-hidden="true"
+      >
+
+      <!-- Placeholder (shown when no imagePath is set) -->
+      <div class="memory-placeholder" id="memory-placeholder">
+        <div class="memory-placeholder-icon" aria-hidden="true">
+          <!-- Camera / image SVG -->
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="6" width="20" height="14" rx="3"></rect>
+            <circle cx="12" cy="13" r="3.5"></circle>
+            <path d="M8 6l1.5-3h5L16 6"></path>
+          </svg>
+        </div>
+        <p class="memory-placeholder-text text-mono">
+          Memory photograph not yet recovered
+          <span>// image data pending restoration</span>
+        </p>
+      </div>
+    </section>
+
+    <!-- ── Description ────────────────────────────────────── -->
+    <div class="memory-description-wrap" id="memory-description-wrap">
+      <!-- Decorative divider -->
+      <div class="memory-divider" aria-hidden="true">
+        <div class="memory-divider-line"></div>
+        <div class="memory-divider-gem"></div>
+        <div class="memory-divider-line"></div>
+      </div>
+
+      <!-- The narrative text -->
+      <p class="memory-description" id="memory-description"></p>
+    </div>
+
+    <!-- ── Footer Metadata ───────────────────────────────── -->
+    <footer class="memory-footer" id="memory-footer">
+      <div class="memory-meta-item">
+        <span class="memory-meta-label text-tech">Recovered Date</span>
+        <span class="memory-meta-value text-mono" id="memory-date-val"></span>
+      </div>
+      <div class="memory-meta-item">
+        <span class="memory-meta-label text-tech">Origin Coordinates</span>
+        <span class="memory-meta-value text-mono" id="memory-coords-val"></span>
+      </div>
+    </footer>
+
+  </main>
+
+  <!-- ============================================================
+       SCRIPTS
+       Load order: sound → particles → memory engine
+       ============================================================ -->
+  <script src="../js/sound.js"></script>
+  <script src="../js/particles.js"></script>
+  <script src="../js/memory.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Title is overwritten by puzzle.js from PUZZLE_CONFIG -->
+  <title>PROJECT: REMEMBER // Memory Fragment</title>
+
+  <!-- Shared design tokens + fonts -->
+  <link rel="stylesheet" href="../css/theme.css">
+  <!-- Shared components (glow-button, glass-panel, etc.) -->
+  <link rel="stylesheet" href="../css/components.css">
+  <!-- Shared animation keyframes -->
+  <link rel="stylesheet" href="../css/animations.css">
+  <!-- Puzzle-specific layout & states -->
+  <link rel="stylesheet" href="../css/puzzle.css">
+
+  <!-- FontAwesome (lock / key icons) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+  <!-- ============================================================
+       PUZZLE CONFIGURATION
+       When duplicating this template, change ONLY this block.
+       Do not touch anything else in the file.
+       ============================================================ -->
+  <script>
+    window.PUZZLE_CONFIG = {
+      /* Which memory crystal this puzzle unlocks (0-based, 0–11) */
+      crystalIndex: 0,
+
+      /* Crystal colour — must match the matching entry in memory-core.js CRYSTAL_COLORS */
+      crystalRgb: '156,39,176',   // purple
+
+      /* Display text */
+      title:    'The First Spark',
+      subtitle: 'Memory Fragment 01 // Classification: ORIGIN',
+
+      /* The clue / question shown in the large panel */
+      clue: `A rainy Tuesday night. A sunny morning on the other side of the ocean.
+We stayed on a call for eight hours without realising the sun had risen.
+We spoke about nothing, and yet we spoke about everything.
+
+What was the word you said — at exactly 3:12 AM — that made me stay?`,
+
+      /* The accepted answer — case-insensitive, trimmed automatically */
+      answer: 'stay',
+
+      /* Optional hint (set to null or '' to hide the hint button entirely) */
+      hint: 'It was a single word. A question disguised as a statement.',
+
+      /* How many crystals have already been restored (for the progress pips) */
+      restoredBefore: 0,
+
+      /* URL to return to after a successful unlock */
+      redirectUrl: '../index.html',
+
+      /* Milliseconds before the redirect fires after ACCESS GRANTED */
+      redirectDelay: 3500,
+    };
+  </script>
+
+  <!-- ============================================================
+       ATMOSPHERIC CANVAS — same particle engine as index.html
+       ============================================================ -->
+  <canvas id="particle-canvas"></canvas>
+  <div class="puzzle-vignette" aria-hidden="true"></div>
+  <div id="cursor-glow"></div>
+
+  <!-- ============================================================
+       TOP NAVIGATION BAR
+       ============================================================ -->
+  <nav class="puzzle-nav" role="navigation" aria-label="Puzzle navigation">
+
+    <!-- Back to Memory Core -->
+    <button class="puzzle-nav-back" id="puzzle-back-btn" aria-label="Return to Memory Core">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <polyline points="15 18 9 12 15 6"></polyline>
+      </svg>
+      Memory Core
+    </button>
+
+    <!-- 12-pip progress indicator + label -->
+    <div class="puzzle-nav-progress" aria-label="Progress">
+      <div class="puzzle-nav-progress-pips" id="progress-pips" aria-hidden="true">
+        <!-- 12 pips injected by puzzle.js -->
+      </div>
+      <span class="puzzle-nav-label" id="progress-label"></span>
+    </div>
+
+  </nav>
+
+  <!-- ============================================================
+       MAIN PUZZLE CARD
+       ============================================================ -->
+  <main class="puzzle-page" id="puzzle-page" role="main">
+
+    <!-- Crystal gem preview -->
+    <div
+      class="puzzle-crystal-preview"
+      id="puzzle-gem"
+      aria-hidden="true"
+    ></div>
+
+    <!-- Title -->
+    <h1 class="puzzle-title text-title" id="puzzle-title"></h1>
+    <p  class="puzzle-subtitle text-tech" id="puzzle-subtitle"></p>
+
+    <!-- ── Clue Panel ─────────────────────────────────────── -->
+    <section class="puzzle-clue-panel" aria-labelledby="clue-heading">
+      <div class="puzzle-clue-label">
+        <span id="clue-heading" class="sr-only">Memory Clue</span>
+        Encrypted Memory Fragment
+      </div>
+      <p class="puzzle-clue-text" id="puzzle-clue"></p>
+    </section>
+
+    <!-- ── Password Input ─────────────────────────────────── -->
+    <div class="puzzle-input-wrap" id="puzzle-input-wrap">
+      <input
+        type="password"
+        class="puzzle-input"
+        id="puzzle-input"
+        placeholder="Enter the decryption key…"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        aria-label="Decryption key input"
+        aria-describedby="puzzle-feedback"
+      >
+      <i class="fa-solid fa-key puzzle-input-icon" id="input-icon" aria-hidden="true"></i>
+    </div>
+
+    <!-- Inline feedback — NO browser alerts ever -->
+    <div
+      class="puzzle-feedback"
+      id="puzzle-feedback"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+    ></div>
+
+    <!-- ── Actions ────────────────────────────────────────── -->
+    <div class="puzzle-actions">
+
+      <!-- Submit -->
+      <button
+        class="glow-button puzzle-submit-btn"
+        id="puzzle-submit-btn"
+        aria-label="Submit decryption key"
+      >
+        Attempt Decryption
+      </button>
+
+      <!-- Hint toggle (hidden if no hint configured) -->
+      <button
+        class="puzzle-hint-btn"
+        id="puzzle-hint-btn"
+        aria-expanded="false"
+        aria-controls="puzzle-hint-panel"
+        style="display: none;"
+      >
+        <i class="fa-solid fa-circle-question" style="margin-right:5px;"></i>
+        Request Hint
+      </button>
+
+      <!-- Collapsible hint panel -->
+      <div
+        class="puzzle-hint-panel"
+        id="puzzle-hint-panel"
+        role="region"
+        aria-label="Hint"
+      >
+        <div class="puzzle-hint-inner" id="puzzle-hint-text"></div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- ============================================================
+       UNLOCK SUCCESS OVERLAY
+       Appears fullscreen on correct answer.
+       ============================================================ -->
+  <div
+    class="puzzle-unlock-overlay"
+    id="puzzle-unlock-overlay"
+    aria-hidden="true"
+    role="dialog"
+    aria-label="Memory fragment unlocked"
+    aria-modal="true"
+  >
+    <!-- Particle burst rings (purely decorative) -->
+    <div class="unlock-burst"   aria-hidden="true"></div>
+    <div class="unlock-burst unlock-burst-2" aria-hidden="true"></div>
+
+    <!-- Large glowing crystal gem -->
+    <div class="unlock-gem" id="unlock-gem" aria-hidden="true"></div>
+
+    <!-- ACCESS GRANTED text -->
+    <p class="unlock-title text-tech" id="unlock-title">Access Granted</p>
+
+    <!-- Memory fragment name -->
+    <p class="unlock-subtitle text-title" id="unlock-subtitle"></p>
+
+    <!-- Countdown redirect notice -->
+    <p class="unlock-redirect text-mono" id="unlock-redirect"></p>
+  </div>
+
+  <!-- ============================================================
+       SCRIPTS
+       Load order: sound → particles → puzzle engine (self-contained)
+       ============================================================ -->
+  <script src="../js/sound.js"></script>
+  <script src="../js/particles.js"></script>
+  <script src="../js/puzzle.js"></script>
+
+</body>
+</html>

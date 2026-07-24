@@ -1,0 +1,545 @@
+/* ==========================================================
+   MEMORY PAGE — PROJECT: REMEMBER  [memory.css]
+   Phase 5: Recovered memory viewer.
+   Peaceful, intimate, cinematic.
+   All rules scoped to .memory-* selectors only.
+   ========================================================== */
+
+
+/* ----------------------------------------------------------
+   PAGE BASE
+   ---------------------------------------------------------- */
+
+
+
+/* Shared canvas sits fixed behind all content */
+#particle-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  opacity: 0.5; /* Dimmer on memory pages — more intimate */
+}
+
+
+/* ----------------------------------------------------------
+   ATMOSPHERE — soft coloured radial bloom behind the crystal
+   ---------------------------------------------------------- */
+
+.memory-atmosphere {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  /* Colour driven by --memory-crystal-rgb injected by memory.js */
+  background:
+    radial-gradient(
+      ellipse 70% 55% at 50% 35%,
+      rgba(var(--memory-crystal-rgb), 0.08) 0%,
+      rgba(var(--memory-crystal-rgb), 0.03) 40%,
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse at center,
+      transparent 30%,
+      rgba(4, 4, 14, 0.92) 100%
+    );
+  transition: opacity 2s ease;
+}
+
+
+/* ----------------------------------------------------------
+   NAV — single back arrow, nearly invisible
+   ---------------------------------------------------------- */
+
+.memory-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  padding: 1.4rem 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  /* Fades in after the page entrance animation */
+  opacity: 0;
+  transition: opacity 1s ease;
+}
+
+.memory-nav.visible {
+  opacity: 1;
+}
+
+.memory-back-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-tech);
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.4rem 0;
+  transition: color var(--transition-fast);
+}
+
+.memory-back-btn:hover {
+  color: rgba(var(--memory-crystal-rgb), 0.8);
+}
+
+.memory-back-btn svg {
+  width: 13px;
+  height: 13px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Fragment ID — top right, very subtle */
+.memory-fragment-id-nav {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  color: var(--text-dim);
+  letter-spacing: 0.1em;
+  opacity: 0.5;
+}
+
+
+/* ----------------------------------------------------------
+   MAIN CONTENT COLUMN
+   ---------------------------------------------------------- */
+
+.memory-page {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 680px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 5rem 1.8rem 6rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0;
+}
+
+
+/* ----------------------------------------------------------
+   CRYSTAL STAGE — large floating gem illustration
+   ---------------------------------------------------------- */
+
+.memory-crystal-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 200px;
+  height: 200px;
+  margin-bottom: 3rem;
+  /* Entrance: fades in from above */
+  opacity: 0;
+  transform: translateY(-28px);
+  transition: opacity 1.2s ease, transform 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.memory-crystal-stage.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Ambient bloom around the gem */
+.memory-crystal-glow {
+  position: absolute;
+  inset: -40px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(var(--memory-crystal-rgb), 0.22) 0%,
+    rgba(var(--memory-crystal-rgb), 0.08) 45%,
+    transparent 70%
+  );
+  filter: blur(18px);
+  animation: mem-glow-breathe 6s ease-in-out infinite alternate;
+}
+
+@keyframes mem-glow-breathe {
+  0%   { opacity: 0.7; transform: scale(0.92); }
+  100% { opacity: 1;   transform: scale(1.08); }
+}
+
+/* The hex crystal gem itself */
+.memory-crystal-gem {
+  width: 130px;
+  height: 130px;
+  clip-path: polygon(50% 0%, 85% 25%, 85% 75%, 50% 100%, 15% 75%, 15% 25%);
+  position: relative;
+  background: linear-gradient(
+    135deg,
+    rgba(var(--memory-crystal-rgb), 0.75) 0%,
+    rgba(var(--memory-crystal-rgb), 0.35) 50%,
+    rgba(255, 255, 255, 0.12) 100%
+  );
+  box-shadow:
+    0 0 30px rgba(var(--memory-crystal-rgb), 0.5),
+    0 0 70px rgba(var(--memory-crystal-rgb), 0.2),
+    inset 0 0 20px rgba(255, 255, 255, 0.18);
+  animation: mem-crystal-float 8s ease-in-out infinite;
+}
+
+@keyframes mem-crystal-float {
+  0%, 100% { transform: translateY(0)    rotate(-1deg); }
+  33%       { transform: translateY(-8px) rotate(0.5deg); }
+  66%       { transform: translateY(-4px) rotate(-0.5deg); }
+}
+
+/* Facet highlight — top-left sheen */
+.memory-crystal-gem::before {
+  content: '';
+  position: absolute;
+  top: 12%;
+  left: 16%;
+  width: 32%;
+  height: 28%;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.4) 0%,
+    transparent 70%
+  );
+  clip-path: polygon(0 0, 100% 0, 60% 100%, 0 70%);
+}
+
+/* Subtle inner prism lines */
+.memory-crystal-gem::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      60deg,
+      transparent 45%,
+      rgba(255, 255, 255, 0.06) 46%,
+      transparent 47%
+    ),
+    linear-gradient(
+      -60deg,
+      transparent 55%,
+      rgba(255, 255, 255, 0.04) 56%,
+      transparent 57%
+    );
+}
+
+
+/* ----------------------------------------------------------
+   HEADER — fragment ID + memory title
+   ---------------------------------------------------------- */
+
+.memory-header {
+  text-align: center;
+  margin-bottom: 3rem;
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.9s ease, transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.memory-header.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.memory-fragment-badge {
+  display: inline-block;
+  font-family: var(--font-tech);
+  font-size: 0.58rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(var(--memory-crystal-rgb), 0.6);
+  border: 1px solid rgba(var(--memory-crystal-rgb), 0.2);
+  padding: 0.3rem 0.9rem;
+  border-radius: 30px;
+  margin-bottom: 1.2rem;
+  background: rgba(var(--memory-crystal-rgb), 0.05);
+}
+
+.memory-title {
+  font-family: var(--font-title);
+  font-size: clamp(1.6rem, 5vw, 2.6rem);
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  background: linear-gradient(
+    135deg,
+    #ffffff 0%,
+    rgba(var(--memory-crystal-rgb), 0.7) 100%
+  );
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 0;
+}
+
+
+/* ----------------------------------------------------------
+   IMAGE PANEL — frosted glass with placeholder or real photo
+   ---------------------------------------------------------- */
+
+.memory-image-panel {
+  width: 100%;
+  border-radius: 20px;
+  overflow: hidden;
+  position: relative;
+  background: var(--glass-bg);
+  border: 1px solid rgba(var(--memory-crystal-rgb), 0.12);
+  box-shadow:
+    var(--glass-shadow),
+    0 0 40px rgba(var(--memory-crystal-rgb), 0.06);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  margin-bottom: 2.8rem;
+  aspect-ratio: 16 / 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Entrance */
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.9s ease, transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.memory-image-panel.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Top accent line */
+.memory-image-panel::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(var(--memory-crystal-rgb), 0.5),
+    transparent
+  );
+  z-index: 2;
+}
+
+/* Actual memory photograph */
+.memory-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.5s ease;
+}
+
+.memory-photo.loaded {
+  opacity: 1;
+}
+
+/* Placeholder shown when no photo is set */
+.memory-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 2rem;
+  text-align: center;
+}
+
+.memory-placeholder-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 1px solid rgba(var(--memory-crystal-rgb), 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(var(--memory-crystal-rgb), 0.05);
+}
+
+.memory-placeholder-icon svg {
+  width: 22px;
+  height: 22px;
+  stroke: rgba(var(--memory-crystal-rgb), 0.4);
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.memory-placeholder-text {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  color: var(--text-dim);
+  letter-spacing: 0.1em;
+  line-height: 1.8;
+}
+
+.memory-placeholder-text span {
+  display: block;
+  color: rgba(var(--memory-crystal-rgb), 0.35);
+  font-size: 0.55rem;
+  letter-spacing: 0.12em;
+  margin-top: 0.3rem;
+}
+
+
+/* ----------------------------------------------------------
+   DESCRIPTION — the emotional narrative text
+   ---------------------------------------------------------- */
+
+.memory-description-wrap {
+  width: 100%;
+  text-align: center;
+  padding: 0 0.5rem;
+  margin-bottom: 3rem;
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 1s ease, transform 1s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.memory-description-wrap.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Decorative divider */
+.memory-divider {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.8rem;
+}
+
+.memory-divider-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(var(--memory-crystal-rgb), 0.2),
+    transparent
+  );
+}
+
+.memory-divider-gem {
+  width: 8px;
+  height: 8px;
+  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+  background: rgba(var(--memory-crystal-rgb), 0.5);
+  box-shadow: 0 0 8px rgba(var(--memory-crystal-rgb), 0.4);
+  flex-shrink: 0;
+}
+
+.memory-description {
+  font-family: var(--font-body);
+  font-size: clamp(0.95rem, 2vw, 1.1rem);
+  font-weight: 300;
+  font-style: italic;
+  line-height: 2;
+  color: var(--text-muted);
+  white-space: pre-line;
+  letter-spacing: 0.02em;
+}
+
+
+/* ----------------------------------------------------------
+   FOOTER — date + coordinates, soft metadata
+   ---------------------------------------------------------- */
+
+.memory-footer {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  gap: 3rem;
+  padding-top: 2rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.04);
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.memory-footer.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.memory-meta-item {
+  text-align: center;
+}
+
+.memory-meta-label {
+  font-family: var(--font-tech);
+  font-size: 0.55rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-bottom: 0.4rem;
+  display: block;
+}
+
+.memory-meta-value {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: rgba(var(--memory-crystal-rgb), 0.65);
+  letter-spacing: 0.06em;
+}
+
+
+/* ----------------------------------------------------------
+   PAGE ENTRANCE — full-page fade-in from black
+   ---------------------------------------------------------- */
+
+.memory-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #000;
+  pointer-events: none;
+  transition: opacity 1.4s ease;
+}
+
+.memory-curtain.lifted {
+  opacity: 0;
+}
+
+
+/* ----------------------------------------------------------
+   RESPONSIVE
+   ---------------------------------------------------------- */
+
+@media (max-width: 600px) {
+  .memory-page {
+    padding: 5rem 1.2rem 5rem;
+  }
+
+  .memory-crystal-gem {
+    width: 100px;
+    height: 100px;
+  }
+
+  .memory-crystal-stage {
+    width: 160px;
+    height: 160px;
+    margin-bottom: 2rem;
+  }
+
+  .memory-footer {
+    flex-direction: column;
+    gap: 1.5rem;
+    align-items: center;
+  }
+}

@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PROJECT: REMEMBER // Memory Fragment</title>
+
+  <!-- Shared design tokens + fonts -->
+  <link rel="stylesheet" href="../css/theme.css">
+  <!-- Shared components (glow-button, glass-panel, etc.) -->
+  <link rel="stylesheet" href="../css/components.css">
+  <!-- Shared animation keyframes -->
+  <link rel="stylesheet" href="../css/animations.css">
+  <!-- Puzzle-specific layout & states -->
+  <link rel="stylesheet" href="../css/puzzle.css">
+
+  <!-- FontAwesome (lock / key icons) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    /* Absolute center page layout */
+    .puzzle-page {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      width: 100%;
+      text-align: center;
+      padding: 2rem;
+      position: relative;
+    }
+
+    /* Override standard template displays */
+    .puzzle-crystal-preview,
+    .puzzle-subtitle,
+    .puzzle-clue-panel,
+    .puzzle-actions,
+    .puzzle-feedback {
+      display: none !important;
+    }
+
+    /* Fixed bottom-right password input */
+    .puzzle-input-wrap-fixed {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      width: 280px;
+      z-index: 100;
+      margin-bottom: 0;
+    }
+
+    /* Glowing YouTube-style Card */
+    .youtube-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 18px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: var(--glass-shadow);
+      padding: 2.5rem 2rem;
+      width: 100%;
+      max-width: 480px;
+      margin-top: 1.5rem;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
+    }
+    .youtube-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(139, 92, 246, 0.45); /* Violet theme for Crystal IX */
+      box-shadow: 0 12px 40px rgba(139, 92, 246, 0.15), var(--glass-shadow);
+    }
+    
+    .youtube-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(139, 92, 246, 0.8), transparent);
+    }
+
+    .youtube-icon {
+      font-size: 3rem;
+      color: #ff0000;
+      margin-bottom: 1.5rem;
+      filter: drop-shadow(0 0 10px rgba(255, 0, 0, 0.35));
+      animation: youtube-glow 2.5s ease-in-out infinite alternate;
+    }
+
+    @keyframes youtube-glow {
+      0% { filter: drop-shadow(0 0 8px rgba(255, 0, 0, 0.2)); transform: scale(1); }
+      100% { filter: drop-shadow(0 0 18px rgba(255, 0, 0, 0.5)); transform: scale(1.05); }
+    }
+
+    .youtube-link {
+      display: inline-block;
+      font-family: var(--font-tech);
+      font-size: 0.8rem;
+      color: var(--text-main);
+      text-decoration: none;
+      letter-spacing: 0.08em;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 30px;
+      padding: 0.8rem 1.6rem;
+      background: rgba(255, 255, 255, 0.03);
+      transition: background 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+      max-width: 100%;
+      word-break: break-all;
+    }
+    .youtube-link:hover {
+      background: rgba(139, 92, 246, 0.1);
+      border-color: rgba(139, 92, 246, 0.5);
+      color: var(--color-secondary);
+    }
+
+    .youtube-hint {
+      margin-top: 1.8rem;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-dim);
+      letter-spacing: 0.15em;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============================================================
+       PUZZLE CONFIGURATION — Crystal IX (Index 8)
+       ============================================================ -->
+  <script>
+    window.PUZZLE_CONFIG = {
+      crystalIndex: 8,
+      crystalRgb: '139,92,246', // Violet
+      title:    '',
+      subtitle: '',
+      clue: '',
+      answer: 'John Newman',
+      hint: null,
+      restoredBefore: 8,
+      redirectUrl: '../index.html',
+      redirectDelay: 3500,
+      nextHint: 'Reach and find out.',
+    };
+  </script>
+
+  <!-- Atmospheric background -->
+  <canvas id="particle-canvas"></canvas>
+  <div class="puzzle-vignette" aria-hidden="true"></div>
+  <div id="cursor-glow"></div>
+
+  <!-- Top Navigation -->
+  <nav class="puzzle-nav" role="navigation" aria-label="Puzzle navigation">
+    <button class="puzzle-nav-back" id="puzzle-back-btn" aria-label="Return to Memory Core">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <polyline points="15 18 9 12 15 6"></polyline>
+      </svg>
+      Memory Core
+    </button>
+    <div class="puzzle-nav-progress" aria-label="Progress">
+      <div class="puzzle-nav-progress-pips" id="progress-pips" aria-hidden="true"></div>
+      <span class="puzzle-nav-label" id="progress-label"></span>
+    </div>
+  </nav>
+
+  <!-- Main interactive page -->
+  <main class="puzzle-page" id="puzzle-page" role="main">
+    
+    <div class="youtube-card">
+      <div class="youtube-icon">
+        <i class="fa-brands fa-youtube"></i>
+      </div>
+      <a 
+        class="youtube-link" 
+        href="https://www.youtube.com/watch?v=N4PQ-vqNumc&list=RDN4PQ-vqNumc&start_radio=1" 
+        target="_blank" 
+        rel="noopener noreferrer"
+        aria-label="Open YouTube clue link in a new tab"
+      >
+        Listen to the Transmission
+      </a>
+      <p class="youtube-hint">Hear....... who?</p>
+    </div>
+
+    <!-- Hidden compatibility controls -->
+    <div style="display:none;">
+      <button id="puzzle-submit-btn">Submit</button>
+      <div id="puzzle-feedback"></div>
+    </div>
+
+    <!-- Password Input (Fixed in bottom-right corner) -->
+    <div class="puzzle-input-wrap puzzle-input-wrap-fixed" id="puzzle-input-wrap">
+      <input
+        type="password"
+        class="puzzle-input"
+        id="puzzle-input"
+        placeholder="Enter the decryption key…"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        aria-label="Decryption key input"
+      >
+      <i class="fa-solid fa-key puzzle-input-icon" id="input-icon" aria-hidden="true"></i>
+    </div>
+  </main>
+
+  <!-- Unlock Success Overlay -->
+  <div class="puzzle-unlock-overlay" id="puzzle-unlock-overlay" aria-hidden="true" role="dialog" aria-label="Memory fragment unlocked" aria-modal="true">
+    <div class="unlock-burst" aria-hidden="true"></div>
+    <div class="unlock-burst unlock-burst-2" aria-hidden="true"></div>
+    <div class="unlock-gem" id="unlock-gem" aria-hidden="true"></div>
+    <p class="unlock-title text-tech" id="unlock-title">Access Granted</p>
+    <p class="unlock-subtitle text-title" id="unlock-subtitle"></p>
+    <p class="unlock-next-hint text-mono" id="unlock-next-hint" style="font-size:0.62rem;color:rgba(139, 92, 246, 0.6);letter-spacing:0.1em;margin-top:0.5rem;font-style:italic;opacity:0;transition:opacity 1s ease;"></p>
+    <p class="unlock-redirect text-mono" id="unlock-redirect"></p>
+  </div>
+
+  <script src="../js/sound.js"></script>
+  <script src="../js/particles.js"></script>
+  <script src="../js/puzzle.js"></script>
+
+  <!-- Next hint display hook -->
+  <script>
+    (function() {
+      document.addEventListener('puzzle:solved', () => {
+        const el = document.getElementById('unlock-next-hint');
+        const cfg = window.PUZZLE_CONFIG;
+        if (el && cfg && cfg.nextHint) {
+          setTimeout(() => {
+            el.textContent = '// ' + cfg.nextHint;
+            el.style.opacity = '1';
+          }, 1800);
+        }
+      });
+    })();
+  </script>
+
+</body>
+</html>

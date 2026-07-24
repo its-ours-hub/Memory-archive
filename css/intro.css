@@ -1,0 +1,285 @@
+/* ==========================================================
+   INTRO & LANDING SCREENS — PROJECT: REMEMBER
+   Extends the design system from theme.css / main.css.
+   Does not override any existing rules.
+   ========================================================== */
+
+
+/* ----------------------------------------------------------
+   SCREEN: INTRO (Black typewriter sequence)
+   ---------------------------------------------------------- */
+
+#screen-intro {
+  background: #000;
+  z-index: 10; /* Sits above everything else during the sequence */
+  justify-content: center;
+  align-items: center;
+  padding: 0;
+}
+
+/* Fade-out overlay that darkens the intro before the landing reveal */
+#screen-intro.fading-out {
+  animation: intro-fade-to-black 1.4s cubic-bezier(0.4, 0, 0.6, 1) forwards;
+}
+
+@keyframes intro-fade-to-black {
+  0%   { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Container for the transmission lines */
+.intro-lines {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;           /* Lines stack naturally; spacing handled by margin */
+  text-align: center;
+  padding: 2rem;
+  max-width: 680px;
+  width: 100%;
+}
+
+/* Each transmission message line */
+.intro-line {
+  font-family: var(--font-mono);
+  font-size: clamp(0.9rem, 2.2vw, 1.15rem);
+  color: var(--text-muted);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  line-height: 1;
+  height: 1.6em;       /* Reserve space before the text appears */
+  overflow: hidden;
+  white-space: nowrap;
+  opacity: 0;
+  margin-bottom: 2rem; /* Breathing room between lines */
+  position: relative;
+}
+
+/* Animated reveal — slide up + fade in */
+.intro-line.visible {
+  animation: intro-line-reveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes intro-line-reveal {
+  0%   { opacity: 0; transform: translateY(6px); }
+  100% { opacity: 1; transform: translateY(0);   }
+}
+
+/* Blinking caret appended while typing */
+.intro-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  background: var(--color-secondary);
+  margin-left: 4px;
+  vertical-align: middle;
+  animation: caret-blink 0.75s step-end infinite;
+  box-shadow: var(--glow-blue);
+}
+
+@keyframes caret-blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
+
+/* "Connection Established." renders in cyan to signal success */
+.intro-line.line-final {
+  color: var(--color-secondary);
+  text-shadow: 0 0 10px rgba(0, 188, 212, 0.4), 0 0 25px rgba(0, 188, 212, 0.15);
+  font-weight: 700;
+}
+
+/* Subtle scanline overlay on the intro screen for atmosphere */
+#screen-intro::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 3px,
+    rgba(0, 0, 0, 0.12) 3px,
+    rgba(0, 0, 0, 0.12) 4px
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+.intro-lines {
+  position: relative;
+  z-index: 2; /* Stay above scanlines */
+}
+
+
+/* ----------------------------------------------------------
+   SCREEN: LANDING (Title + subtitle + CTA button)
+   ---------------------------------------------------------- */
+
+#screen-landing {
+  z-index: 5;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  text-align: center;
+  padding: 2rem;
+  /* Starts invisible; fades in after intro */
+  opacity: 0;
+  pointer-events: none;
+}
+
+#screen-landing.active {
+  opacity: 1;
+  pointer-events: all;
+}
+
+/* The landing content card — no glass panel here;
+   the title should feel open, cinematic, floating in space */
+.landing-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  animation: landing-breathe 0;
+}
+
+/* Large cinematic project title */
+.landing-title {
+  font-family: var(--font-title);
+  font-size: clamp(2.4rem, 7vw, 5.5rem);
+  font-weight: 400;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  margin: 0 0 0.35em;
+  line-height: 1;
+
+  /* Gradient from white → soft purple → muted */
+  background: linear-gradient(
+    135deg,
+    #ffffff 0%,
+    rgba(220, 200, 255, 0.9) 45%,
+    rgba(156, 39, 176, 0.5) 100%
+  );
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+
+  /* Cinematic glow behind text */
+  filter: drop-shadow(0 0 30px rgba(156, 39, 176, 0.25))
+          drop-shadow(0 0 60px rgba(156, 39, 176, 0.1));
+
+  /* Enters with a slow upward drift */
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 1.4s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 1.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+#screen-landing.active .landing-title {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Colon divider line — purely decorative, preserves spacing */
+.landing-divider {
+  width: 60px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--color-secondary), transparent);
+  margin: 2rem auto;
+  box-shadow: 0 0 8px rgba(0, 188, 212, 0.4);
+  opacity: 0;
+  transition: opacity 1.2s ease 0.4s;
+}
+
+#screen-landing.active .landing-divider {
+  opacity: 1;
+}
+
+/* Subtitle — two lines, rendered as a single block for pacing */
+.landing-subtitle {
+  font-family: var(--font-body);
+  font-size: clamp(0.9rem, 2vw, 1.15rem);
+  font-weight: 300;
+  font-style: italic;
+  color: var(--text-muted);
+  letter-spacing: 0.06em;
+  line-height: 1.9;
+  max-width: 480px;
+  margin: 0 auto 3.5rem;
+
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.3s,
+              transform 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.3s;
+}
+
+#screen-landing.active .landing-subtitle {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* CTA Button — inherits .glow-button from components.css,
+   but with a slower entrance and a gentle breathing pulse */
+.landing-cta {
+  opacity: 0;
+  transform: translateY(12px) scale(0.97);
+  transition: opacity 1.0s cubic-bezier(0.16, 1, 0.3, 1) 0.6s,
+              transform 1.0s cubic-bezier(0.16, 1, 0.3, 1) 0.6s;
+}
+
+#screen-landing.active .landing-cta {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* Breathing pulse on the CTA once it's visible */
+#screen-landing.active .landing-cta {
+  animation: cta-breathe 3.5s ease-in-out 1.8s infinite alternate;
+}
+
+@keyframes cta-breathe {
+  0%   {
+    box-shadow: 0 0 10px rgba(0, 188, 212, 0.15);
+    border-color: var(--color-secondary);
+  }
+  100% {
+    box-shadow: 0 0 22px rgba(0, 188, 212, 0.45),
+                0 0 40px rgba(156, 39, 176, 0.2),
+                inset 0 0 10px rgba(0, 188, 212, 0.1);
+    border-color: rgba(0, 188, 212, 0.9);
+  }
+}
+
+/* Floating ambient particle hint — tiny dots that orbit the title area */
+.landing-ambient-dot {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: ambient-float linear infinite;
+}
+
+@keyframes ambient-float {
+  0%   { transform: translateY(0)   rotate(0deg);   opacity: 0.6; }
+  50%  { transform: translateY(-18px) rotate(180deg); opacity: 1;   }
+  100% { transform: translateY(0)   rotate(360deg); opacity: 0.6; }
+}
+
+
+/* ----------------------------------------------------------
+   RESPONSIVE — Mobile adjustments
+   ---------------------------------------------------------- */
+
+@media (max-width: 600px) {
+  .intro-line {
+    font-size: 0.82rem;
+    letter-spacing: 0.12em;
+  }
+
+  .landing-title {
+    letter-spacing: 0.15em;
+  }
+
+  .landing-subtitle {
+    font-size: 0.88rem;
+  }
+}

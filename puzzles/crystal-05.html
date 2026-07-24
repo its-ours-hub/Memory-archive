@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PROJECT: REMEMBER // Memory Fragment</title>
+
+  <!-- Shared design tokens + fonts -->
+  <link rel="stylesheet" href="../css/theme.css">
+  <!-- Shared components (glow-button, glass-panel, etc.) -->
+  <link rel="stylesheet" href="../css/components.css">
+  <!-- Shared animation keyframes -->
+  <link rel="stylesheet" href="../css/animations.css">
+  <!-- Puzzle-specific layout & states -->
+  <link rel="stylesheet" href="../css/puzzle.css">
+
+  <!-- FontAwesome (lock / key icons) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    /* Absolute center page layout */
+    .puzzle-page {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      width: 100%;
+      text-align: center;
+      padding: 2rem;
+      position: relative;
+    }
+
+    /* Override standard template displays */
+    .puzzle-crystal-preview,
+    .puzzle-subtitle,
+    .puzzle-clue-panel,
+    .puzzle-actions,
+    .puzzle-feedback,
+    .puzzle-input-wrap {
+      display: none !important;
+    }
+
+    /* 5-second Loading Screen */
+    .loading-screen {
+      position: fixed;
+      inset: 0;
+      background: var(--color-bg-dark);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      transition: opacity 0.8s ease;
+    }
+    .loading-spinner {
+      width: 45px;
+      height: 45px;
+      border: 3px solid rgba(244, 63, 94, 0.15); /* Corrupted theme red */
+      border-top-color: var(--color-corrupted);
+      border-radius: 50%;
+      animation: spin 1s infinite linear;
+      margin-bottom: 1rem;
+    }
+    .loading-text {
+      font-family: var(--font-tech);
+      font-size: 0.7rem;
+      letter-spacing: 0.2em;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+
+    /* 404 Screen container */
+    .error-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 1s ease;
+      /* pointer-events NOT none here — children need to be clickable */
+    }
+    .error-screen.active {
+      opacity: 1;
+    }
+    .error-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .error-title {
+      font-family: var(--font-title);
+      font-size: clamp(3rem, 12vw, 7rem);
+      font-weight: 700;
+      color: var(--color-corrupted);
+      letter-spacing: 0.05em;
+      margin-bottom: 0.5rem;
+      user-select: none;
+    }
+    /* "ERROR" portion — not clickable, no special style */
+    .error-word {
+      cursor: default;
+      pointer-events: none;
+    }
+    /* "404" portion — the only clickable part */
+    #secret-trigger {
+      cursor: pointer;
+      transition: opacity 0.2s ease;
+    }
+    #secret-trigger:hover {
+      opacity: 0.75;
+    }
+    .error-subtitle {
+      font-family: var(--font-body);
+      font-size: clamp(1rem, 3vw, 1.4rem);
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+      margin-bottom: 2.5rem;
+    }
+    .error-footer {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      letter-spacing: 0.05em;
+    }
+
+    /* Word Sequencer Panel */
+    .word-sequencer {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.95);
+      font-family: var(--font-title);
+      font-size: clamp(2rem, 8vw, 4rem);
+      font-weight: 300;
+      color: var(--color-secondary); /* Nebula blue */
+      text-shadow: 0 0 25px rgba(0, 188, 212, 0.4);
+      letter-spacing: 0.1em;
+      opacity: 0;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+      pointer-events: none;
+    }
+    .word-sequencer.active {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============================================================
+       PUZZLE CONFIGURATION — Crystal VI (Index 5)
+       ============================================================ -->
+  <script>
+    window.PUZZLE_CONFIG = {
+      crystalIndex: 5,
+      crystalRgb: '245,158,11', // Amber color (existing entry 5)
+      title:    '',
+      subtitle: '',
+      clue: '',
+      answer: 'unused-trigger-solved',
+      hint: null,
+      restoredBefore: 5,
+      redirectUrl: '../index.html',
+      redirectDelay: 4500, // Extra delay for complete text sequence display
+      nextHint: 'Disappear.',
+    };
+  </script>
+
+  <!-- Atmospheric background -->
+  <canvas id="particle-canvas"></canvas>
+  <div class="puzzle-vignette" aria-hidden="true"></div>
+  <div id="cursor-glow"></div>
+
+  <!-- Top Navigation -->
+  <nav class="puzzle-nav" role="navigation" aria-label="Puzzle navigation">
+    <button class="puzzle-nav-back" id="puzzle-back-btn" aria-label="Return to Memory Core">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <polyline points="15 18 9 12 15 6"></polyline>
+      </svg>
+      Memory Core
+    </button>
+    <div class="puzzle-nav-progress" aria-label="Progress">
+      <div class="puzzle-nav-progress-pips" id="progress-pips" aria-hidden="true"></div>
+      <span class="puzzle-nav-label" id="progress-label"></span>
+    </div>
+  </nav>
+
+  <!-- Main interactive page -->
+  <main class="puzzle-page" id="puzzle-page" role="main">
+
+    <!-- Scene 1: Loading screen -->
+    <div class="loading-screen" id="loader">
+      <div class="loading-spinner"></div>
+      <div class="loading-text">Restoring Segment...</div>
+    </div>
+
+    <!-- Scene 2: Dark 404 Page -->
+    <div class="error-screen" id="error-screen">
+      <h1 class="error-title"><span class="error-word">ERROR </span><span id="secret-trigger">404</span></h1>
+      <p class="error-subtitle">Love not found.</p>
+      <div class="error-footer">"Maybe this page isn't broken..."</div>
+    </div>
+
+    <!-- Scene 3: Word Sequencer -->
+    <div class="word-sequencer" id="word-box"></div>
+
+  </main>
+
+  <!-- Unlock Success Overlay -->
+  <div class="puzzle-unlock-overlay" id="puzzle-unlock-overlay" aria-hidden="true" role="dialog" aria-label="Memory fragment unlocked" aria-modal="true">
+    <div class="unlock-burst" aria-hidden="true"></div>
+    <div class="unlock-burst unlock-burst-2" aria-hidden="true"></div>
+    <div class="unlock-gem" id="unlock-gem" aria-hidden="true"></div>
+    <p class="unlock-title text-tech" id="unlock-title">Access Granted</p>
+    <p class="unlock-subtitle text-title" id="unlock-subtitle"></p>
+    <p class="unlock-next-hint text-mono" id="unlock-next-hint" style="font-size:0.62rem;color:rgba(245,158,11,0.6);letter-spacing:0.1em;margin-top:0.5rem;font-style:italic;opacity:0;transition:opacity 1s ease;"></p>
+    <p class="unlock-redirect text-mono" id="unlock-redirect"></p>
+  </div>
+
+  <script src="../js/sound.js"></script>
+  <script src="../js/particles.js"></script>
+  <script src="../js/puzzle.js"></script>
+
+  <!-- State & Sequence handling script -->
+  <script>
+    (function() {
+      const loader = document.getElementById('loader');
+      const errorScreen = document.getElementById('error-screen');
+      const secretTrigger = document.getElementById('secret-trigger');
+      const wordBox = document.getElementById('word-box');
+
+      // 1. Loading screen duration (approx 5 seconds)
+      setTimeout(() => {
+        loader.style.opacity = 0;
+        setTimeout(() => {
+          loader.style.display = 'none';
+          errorScreen.classList.add('active');
+        }, 800);
+      }, 5000);
+
+      // 2. Secret click sequence
+      const words = ["LOVE", "WAS", "IS", "WILL", "ALWAYS", "REMAIN"];
+      let clicked = false;
+
+      secretTrigger.addEventListener('click', () => {
+        if (clicked) return; // prevent double-trigger
+        clicked = true;
+
+        if (window.SoundManager) window.SoundManager.playAccessSweep();
+
+        // Fade 404 screen out using class (avoids inline-style conflict)
+        errorScreen.classList.remove('active');
+        errorScreen.classList.add('hidden');
+
+        setTimeout(() => {
+          errorScreen.style.display = 'none';
+          displaySequence(0);
+        }, 1000);
+      });
+
+      function displaySequence(index) {
+        if (index < words.length) {
+          wordBox.textContent = words[index];
+          wordBox.classList.add('active');
+          
+          setTimeout(() => {
+            wordBox.classList.remove('active');
+            setTimeout(() => {
+              displaySequence(index + 1);
+            }, 300); // slight delay between words
+          }, 800);   // display duration per word
+        } else {
+          // Finished sequence, solve the puzzle immediately
+          if (window.Puzzle) {
+            window.Puzzle.restoreCrystal();
+          }
+        }
+      }
+
+      // Hint Display Injection
+      document.addEventListener('puzzle:solved', () => {
+        const el = document.getElementById('unlock-next-hint');
+        const cfg = window.PUZZLE_CONFIG;
+        if (el && cfg && cfg.nextHint) {
+          setTimeout(() => {
+            el.textContent = '// ' + cfg.nextHint;
+            el.style.opacity = '1';
+          }, 1800);
+        }
+      });
+    })();
+  </script>
+
+</body>
+</html>

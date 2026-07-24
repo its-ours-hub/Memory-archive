@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PROJECT: REMEMBER // Digital Memory Recoverer</title>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/animations.css">
+  <!-- Intro & Landing Screen Styles (Phase 2 extension) -->
+  <link rel="stylesheet" href="css/intro.css">
+  <!-- Memory Core Hub Styles (Phase 3 extension) -->
+  <link rel="stylesheet" href="css/memory-core.css">
+  <!-- Puzzle and Memory Styles (Phase 4 & 5 SPA extension) -->
+  <link rel="stylesheet" href="css/puzzle.css">
+  <link rel="stylesheet" href="css/memory.css">
+  <!-- Ending Sequence Styles (Phase 6) -->
+  <link rel="stylesheet" href="css/ending.css">
+  <!-- Final Chapter Styles (Phase 7) -->
+  <link rel="stylesheet" href="css/final-chapter.css">
+</head>
+
+<body>
+  <!-- Atmospheric Canvas Background -->
+  <canvas id="particle-canvas"></canvas>
+  <div id="cursor-glow"></div>
+  <div class="cinematic-vignette"></div>
+
+  <!-- Ambient Sound system toggle -->
+  <div class="audio-controller">
+    <button class="audio-toggle" id="audio-btn" aria-label="Toggle Atmosphere Sound">
+      <div class="sound-waves">
+        <span></span>
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+    </button>
+    <div class="audio-status" id="audio-status-text">Sound Off</div>
+  </div>
+
+  <!-- Navigation Screen Containers -->
+  <div class="screen-container">
+
+    <!-- =====================================================
+         SCREEN 0-A: CINEMATIC INTRO (Typewriter transmission)
+         Sits on top of everything; removed from DOM after fade.
+         ===================================================== -->
+    <div class="screen active" id="screen-intro">
+      <div class="intro-lines" role="status" aria-live="polite">
+        <!-- Lines injected by intro.js -->
+      </div>
+    </div>
+
+    <!-- =====================================================
+         SCREEN 0-B: LANDING (Title + Subtitle + CTA)
+         Revealed after the intro fades to black.
+         ===================================================== -->
+    <div class="screen" id="screen-landing">
+      <div class="landing-content">
+        <h1 class="landing-title text-title">PROJECT: REMEMBER</h1>
+
+        <div class="landing-divider" aria-hidden="true"></div>
+
+        <p class="landing-subtitle">
+          Some memories were never lost.<br>
+          They were simply waiting to be found.
+        </p>
+
+        <button class="glow-button landing-cta" id="landing-cta-btn" aria-label="Begin the memory recovery experience">
+          START MISSION
+        </button>
+      </div>
+    </div>
+
+    <!-- =====================================================
+         SCREEN 1: BOOT PORTAL
+         Activated by app.js after intro-complete event fires.
+         ===================================================== -->
+    <div class="screen" id="screen-boot">
+      <div class="boot-portal glass-panel float-y-1">
+        <h1 class="portal-title text-title glitch-text" data-text="PROJECT: REMEMBER">PROJECT: REMEMBER</h1>
+        <p class="portal-subtitle text-tech">Restricted Memory Vault</p>
+
+        <!-- Interactive Biometric Scan trigger -->
+        <div class="scanner-container" id="scanner-sync" title="Initiate Neural Sync Link" role="button" tabindex="0"
+          aria-label="Initiate Neural Sync Scan">
+          <div class="scanner-ring"></div>
+          <div class="scanner-ring-inner"></div>
+          <div class="scanner-laser"></div>
+          <div class="scanner-core">
+            <i class="fa-solid fa-fingerprint"></i>
+          </div>
+        </div>
+
+        <button class="glow-button" id="enter-archive-btn" style="opacity: 0.5; pointer-events: none;">Establishing
+          Link...</button>
+
+        <!-- Boot System Diagnostics Output -->
+        <div class="boot-diagnostics text-mono" id="boot-diagnostics-box">
+          <!-- Diagnostics log entries injected via JavaScript -->
+        </div>
+      </div>
+    </div>
+
+    <!-- =====================================================
+         SCREEN 2: MEMORY CORE HUB  (Phase 3)
+         Central experience — orbit + crystal heart.
+         Activated by app.js after boot-sync completes.
+         ===================================================== -->
+    <div class="screen" id="screen-hub-core">
+
+      <!-- Top navigation bar -->
+      <nav class="core-nav">
+        <span class="core-nav-logo text-title">Project: Remember</span>
+        <div class="core-nav-status">
+          <div class="core-stat">
+            <span class="core-stat-label">Link Distance</span>
+            <span class="core-stat-value text-mono">5,400 KM</span>
+          </div>
+          <div class="core-stat">
+            <span class="core-stat-label">Core Integrity</span>
+            <span class="core-stat-value text-mono" id="core-integrity-val" style="color:var(--color-corrupted)">0%
+              CRITICAL</span>
+          </div>
+          <div class="core-stat">
+            <span class="core-stat-label">Sync Clock</span>
+            <span class="core-stat-value text-mono" id="core-clock">--:--:--</span>
+          </div>
+        </div>
+      </nav>
+
+      <!-- Main orbit stage -->
+      <div class="core-stage">
+
+        <!-- Orbit scene: ring + 12 slots injected by memory-core.js -->
+        <div class="orbit-scene" id="orbit-scene">
+          <!-- Faint dashed orbit guide ring -->
+          <div class="orbit-ring" aria-hidden="true"></div>
+
+          <!-- Memory Core: glowing crystal heart -->
+          <div class="memory-core-center">
+            <div class="core-heart-wrap">
+              <!-- Ambient glow layer -->
+              <div class="core-heart-glow" id="core-heart-glow"></div>
+
+              <!-- SVG crystal heart — damage cracks fade as integrity heals -->
+              <svg id="core-heart-svg" class="core-heart-svg" viewBox="0 0 100 90" xmlns="http://www.w3.org/2000/svg"
+                aria-label="Memory Core Crystal Heart">
+                <!-- Definitions: gradient + glow filter -->
+                <defs>
+                  <radialGradient id="heart-grad" cx="50%" cy="40%" r="60%">
+                    <stop offset="0%" stop-color="rgba(220,180,255,0.9)" />
+                    <stop offset="35%" stop-color="rgba(156,39,176,0.75)" />
+                    <stop offset="70%" stop-color="rgba(100,0,140,0.6)" />
+                    <stop offset="100%" stop-color="rgba(30,0,60,0.4)" />
+                  </radialGradient>
+                  <filter id="heart-glow-filter" x="-30%" y="-30%" width="160%" height="160%">
+                    <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                  <!-- Facet highlight gradient -->
+                  <linearGradient id="facet-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="rgba(255,255,255,0.3)" />
+                    <stop offset="100%" stop-color="rgba(255,255,255,0)" />
+                  </linearGradient>
+                </defs>
+
+                <!-- Heart body -->
+                <path
+                  d="M50 82 C50 82 8 55 8 28 C8 14 19 5 32 5 C40 5 47 10 50 16 C53 10 60 5 68 5 C81 5 92 14 92 28 C92 55 50 82 50 82Z"
+                  fill="url(#heart-grad)" filter="url(#heart-glow-filter)" stroke="rgba(200,150,255,0.3)"
+                  stroke-width="0.5" />
+
+                <!-- Crystal facet highlight (top-left sheen) -->
+                <path d="M28 12 C34 8 42 10 46 16 L38 26 C36 20 32 15 28 12Z" fill="url(#facet-grad)" opacity="0.6" />
+
+                <!-- Damage crack lines — fade out as integrity heals -->
+                <g class="heart-cracks">
+                  <path class="heart-crack" d="M46 30 L50 40 L44 48" />
+                  <path class="heart-crack" d="M54 25 L58 35 L53 42" />
+                  <path class="heart-crack" d="M48 50 L45 58" />
+                </g>
+
+                <!-- Inner glow ring pulse (concentric) -->
+                <ellipse cx="50" cy="38" rx="18" ry="16" fill="none" stroke="rgba(200,150,255,0.15)" stroke-width="1" />
+              </svg>
+            </div>
+
+            <!-- Label beneath the heart -->
+            <p class="core-label text-tech" id="core-label">Memory Core</p>
+          </div>
+
+          <!-- Crystal slots injected here by memory-core.js -->
+        </div>
+
+        <!-- Crystal counter below orbit -->
+        <div class="crystal-counter">
+          <div class="crystal-counter-label text-tech">Crystal Archive</div>
+          <div class="crystal-counter-bar-wrap">
+            <div class="crystal-counter-bar" id="crystal-counter-bar"></div>
+          </div>
+          <div class="crystal-counter-number" id="crystal-counter-num">
+            Memory Crystals Restored &nbsp;<span>0</span> / 12
+          </div>
+        </div>
+
+      </div><!-- /.core-stage -->
+    </div><!-- /#screen-hub-core -->
+
+    <!-- =====================================================
+         SCREEN 2-B: ARCHIVE CONSOLE (legacy — kept for future puzzle entry)
+         ===================================================== -->
+    <!-- SCREEN 2-B: ARCHIVE CONSOLE -->
+    <div class="screen" id="screen-hub">
+      <!-- Top Console Stats Header -->
+      <header class="console-header">
+        <div class="header-logo">
+          <i class="fa-solid fa-network-wired text-glow-blue"
+            style="color: var(--color-secondary); margin-right: 8px;"></i>
+          <h2 class="text-title" style="letter-spacing: 0.1em;">Archive // Terminal</h2>
+        </div>
+
+        <div class="header-stats">
+          <div class="stat-item">
+            <div class="stat-label">Quantum Latency</div>
+            <div class="stat-value text-mono" id="stat-latency">5,400 KM // 120ms</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">Core Integrity</div>
+            <div class="stat-value text-mono" id="stat-integrity" style="color: var(--color-corrupted);">25% CRITICAL
+            </div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">Spacetime Coordinate</div>
+            <div class="stat-value text-mono" id="stat-time">UTC // 00:00:00</div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Dashboard Layout -->
+      <div class="grid-layout console-main-grid">
+
+        <!-- Sidebar: Active Diagnostics Console Stream -->
+        <aside class="console-sidebar">
+          <div class="glass-panel terminal-container">
+            <div class="terminal-title-bar">
+              <span class="terminal-title"><i class="fa-solid fa-terminal" style="margin-right: 5px;"></i> SYSTEM
+                LOGS</span>
+              <span class="terminal-status-light"></span>
+            </div>
+            <div class="terminal-logs" id="terminal-logs-stream">
+              <!-- Streaming log logs injected via Javascript -->
+            </div>
+          </div>
+        </aside>
+
+        <!-- Main Workspace: Shard constellation map -->
+        <main class="console-workspace">
+          <div class="nodes-grid" id="nodes-grid-container">
+            <!-- Node elements populated dynamically by archive.js -->
+          </div>
+        </main>
+      </div>
+
+      <!-- Slide-out Drawer Panel for Selected Node Details -->
+      <div class="details-panel" id="details-drawer">
+        <button class="details-close" id="details-close-btn" aria-label="Close Details">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+
+        <div class="details-header">
+          <div class="details-id" id="detail-node-id">NODE_01</div>
+          <h3 class="details-title text-title" id="detail-node-title">The First Spark</h3>
+        </div>
+
+        <div class="details-meta-grid">
+          <div class="details-meta-item">
+            <div class="meta-label">Origin Coordinates</div>
+            <div class="meta-val" id="detail-node-coords">00.00° N, 00.00° E</div>
+          </div>
+          <div class="details-meta-item">
+            <div class="meta-label">Vault Type</div>
+            <div class="meta-val" id="detail-node-level">SHARED // CACHE</div>
+          </div>
+          <div class="details-meta-item">
+            <div class="meta-label">Spacetime Stamp</div>
+            <div class="meta-val" id="detail-node-date">00-00-0000</div>
+          </div>
+          <div class="details-meta-item">
+            <div class="meta-label">Module Condition</div>
+            <div class="meta-val" id="detail-node-status">CORRUPTED</div>
+          </div>
+        </div>
+
+        <!-- Glitching/Stable visualizer waveform simulator -->
+        <div class="details-visualizer-box" id="details-visualizer">
+          <div class="visualizer-overlay"></div>
+          <div class="visualizer-signal"></div>
+        </div>
+
+        <div class="details-narrative text-mono" id="detail-node-narrative">
+          Decrypting fragment cache...
+        </div>
+
+        <div class="details-actions">
+          <button class="glow-button details-restore-btn" id="restore-node-btn">Establish Decryption Bridge</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- =====================================================
+       ENDING SEQUENCE OVERLAY (Phase 6)
+       Rendered on top of everything when all 12 crystals
+       are restored. Driven by ending.js.
+       ===================================================== -->
+  <div class="ending-overlay" id="ending-overlay" aria-hidden="true" aria-modal="true" role="dialog"
+    aria-label="Memory Archive Restored">
+
+    <!-- Ambient radial bloom behind everything -->
+    <div class="ending-bloom" id="ending-bloom" aria-hidden="true"></div>
+
+    <!-- Content wrapper — fades in with stagger -->
+    <div class="ending-content" id="ending-content">
+
+      <!-- Phase 1: Archive Restored -->
+      <div class="ending-phase" id="ending-phase-1">
+        <p class="ending-system-line text-tech" id="ending-sys-line">MEMORY ARCHIVE STATUS</p>
+        <h1 class="ending-headline text-title" id="ending-headline">Memory Archive<br>Restored</h1>
+        <div class="ending-percent-wrap">
+          <div class="ending-percent-bar-track">
+            <div class="ending-percent-bar" id="ending-percent-bar"></div>
+          </div>
+          <span class="ending-percent-num text-mono" id="ending-percent-num">0%</span>
+        </div>
+      </div>
+
+      <!-- Phase 2: Crystal XIII reveal (hidden until triggered) -->
+      <div class="ending-phase ending-hidden" id="ending-phase-2">
+
+        <!-- The glowing XIII crystal gem -->
+        <div class="ending-crystal-wrap" aria-hidden="true">
+          <div class="ending-crystal-glow"></div>
+          <div class="ending-crystal-gem" id="ending-crystal-gem"></div>
+          <div class="ending-crystal-ring ending-crystal-ring-1"></div>
+          <div class="ending-crystal-ring ending-crystal-ring-2"></div>
+        </div>
+
+        <p class="ending-crystal-id text-tech">Crystal XIII</p>
+        <h2 class="ending-crystal-title text-title">The Future</h2>
+        <p class="ending-crystal-subtitle text-tech">This memory has not happened yet.</p>
+
+        <div class="ending-divider" aria-hidden="true"></div>
+
+        <p class="ending-crystal-desc">
+          Reserved for the day we finally don't have to count the distance anymore.
+        </p>
+
+        <button class="glow-button ending-cta" id="ending-cta-btn" aria-label="Open the final memory">
+          OPEN FINAL MEMORY
+        </button>
+
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- =====================================================
+       FINAL CHAPTER OVERLAY (Phase 7)
+       Fullscreen layer that handles:
+         1. Cinematic video player
+         2. "Until the day we meet again..." typewriter
+         3. Re-encryption sequence + crystal dimming
+         4. Auto-restart to intro
+       Orchestrated entirely by final-chapter.js
+       ===================================================== -->
+  <div class="fc-overlay" id="fc-overlay" aria-hidden="true">
+
+    <!-- ── Layer 1: Video Player ─────────────────────── -->
+    <div class="fc-video-layer" id="fc-video-layer">
+      <video class="fc-video" id="fc-video" preload="metadata" playsinline aria-label="Personal memories video">
+        <!-- Drop your video file path below when ready: -->
+        <source src="images/finalvid.mp4" type="video/mp4">
+        <!-- Placeholder message shown while no src is set -->
+      </video>
+
+      <!-- Shown when no video source is available -->
+      <div class="fc-video-placeholder" id="fc-video-placeholder" aria-hidden="true">
+        <div class="fc-video-placeholder-icon">
+          <svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+            <rect x="4" y="10" width="40" height="28" rx="4" stroke="rgba(255,200,80,0.4)" stroke-width="1.5" />
+            <polygon points="19,17 19,31 33,24" fill="rgba(255,200,80,0.35)" />
+          </svg>
+        </div>
+        <p class="fc-video-placeholder-text text-mono">
+          Personal memories video<br>
+          <span>// drop your file here to complete this memory</span>
+        </p>
+      </div>
+
+      <!-- Minimal playback controls — only appear on hover -->
+      <div class="fc-controls" id="fc-controls">
+        <button class="fc-play-btn" id="fc-play-btn" aria-label="Play / Pause">
+          <svg class="fc-icon-play" viewBox="0 0 24 24" aria-hidden="true">
+            <polygon points="5,3 19,12 5,21" />
+          </svg>
+          <svg class="fc-icon-pause" viewBox="0 0 24 24" aria-hidden="true" style="display:none">
+            <rect x="6" y="4" width="4" height="16" />
+            <rect x="14" y="4" width="4" height="16" />
+          </svg>
+        </button>
+
+        <div class="fc-progress-track" id="fc-progress-track" role="progressbar">
+          <div class="fc-progress-fill" id="fc-progress-fill"></div>
+        </div>
+
+        <span class="fc-time text-mono" id="fc-time">0:00</span>
+      </div>
+    </div>
+
+    <!-- ── Layer 2: Typewriter Message ────────────────── -->
+    <div class="fc-message-layer" id="fc-message-layer">
+      <!-- Starfield canvas unique to the final chapter -->
+      <canvas class="fc-stars-canvas" id="fc-stars-canvas" aria-hidden="true"></canvas>
+
+      <!-- "Until the day we meet again..." -->
+      <div class="fc-message-wrap" id="fc-message-wrap">
+        <p class="fc-message" id="fc-message" aria-live="polite"></p>
+        <span class="fc-message-caret" id="fc-message-caret" aria-hidden="true"></span>
+      </div>
+    </div>
+
+    <!-- ── Layer 3: Re-encryption Terminal ───────────── -->
+    <div class="fc-reencrypt-layer" id="fc-reencrypt-layer">
+      <canvas class="fc-stars-canvas" id="fc-stars-canvas-2" aria-hidden="true"></canvas>
+
+      <div class="fc-reencrypt-wrap">
+        <!-- Status line above bar -->
+        <p class="fc-reencrypt-status text-tech" id="fc-reencrypt-status"></p>
+
+        <!-- Progress bar -->
+        <div class="fc-reencrypt-bar-track">
+          <div class="fc-reencrypt-bar" id="fc-reencrypt-bar"></div>
+        </div>
+
+        <!-- Percentage -->
+        <span class="fc-reencrypt-pct text-mono" id="fc-reencrypt-pct">0%</span>
+
+        <!-- Terminal log lines -->
+        <div class="fc-reencrypt-log" id="fc-reencrypt-log" aria-live="polite"></div>
+
+        <!-- Final status messages -->
+        <p class="fc-final-status text-title" id="fc-final-status"></p>
+      </div>
+    </div>
+
+  </div><!-- /.fc-overlay -->
+
+  <script src="js/sound.js"></script>
+  <script src="js/particles.js"></script>
+  <script src="js/terminal.js"></script>
+  <script src="js/archive.js"></script>
+  <!-- Intro controller must load before app.js -->
+  <script src="js/intro.js"></script>
+  <!-- Memory Core controller (Phase 3) -->
+  <script src="js/memory-core.js"></script>
+  <!-- Puzzle and Memory engines (Phase 4 & 5 SPA extension) -->
+  <script src="js/puzzle.js"></script>
+  <script src="js/memory.js"></script>
+  <script src="js/router.js"></script>
+  <!-- Ending sequence controller (Phase 6) -->
+  <script src="js/ending.js"></script>
+  <!-- Final chapter controller (Phase 7) -->
+  <script src="js/final-chapter.js"></script>
+  <script src="js/app.js"></script>
+</body>
+
+</html>

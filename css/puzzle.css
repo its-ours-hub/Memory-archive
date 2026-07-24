@@ -1,0 +1,678 @@
+/* ==========================================================
+   PUZZLE PAGE — PROJECT: REMEMBER  [puzzle.css]
+   Phase 4: Reusable password-puzzle template.
+   Inherits design tokens from theme.css.
+   All rules are scoped to puzzle-page selectors only.
+   ========================================================== */
+
+
+/* ----------------------------------------------------------
+   PAGE BASE — puzzle.html has its own full-page layout
+   ---------------------------------------------------------- */
+
+
+
+/* Shared background canvas sits behind everything */
+#particle-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+
+.puzzle-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(156,39,176,0.07) 0%, transparent 45%),
+    radial-gradient(circle at 80% 80%, rgba(0,188,212,0.06)  0%, transparent 45%),
+    radial-gradient(ellipse at center, transparent 35%, rgba(5,5,12,0.88) 100%);
+}
+
+
+/* ----------------------------------------------------------
+   TOP NAVIGATION BAR
+   ---------------------------------------------------------- */
+
+.puzzle-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.2rem 2rem;
+  background: rgba(5, 5, 15, 0.55);
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.puzzle-nav-back {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: var(--font-tech);
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+}
+
+.puzzle-nav-back:hover {
+  color: var(--color-secondary);
+}
+
+.puzzle-nav-back svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+.puzzle-nav-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--text-dim);
+  letter-spacing: 0.08em;
+}
+
+.puzzle-nav-progress-pips {
+  display: flex;
+  gap: 4px;
+}
+
+.pip {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.12);
+  transition: background 0.6s ease, box-shadow 0.6s ease;
+}
+
+.pip.restored {
+  background: var(--color-restored);
+  border-color: var(--color-restored);
+  box-shadow: 0 0 6px rgba(16,185,129,0.5);
+}
+
+.pip.current {
+  background: rgba(var(--puzzle-crystal-rgb), 0.7);
+  border-color: rgba(var(--puzzle-crystal-rgb), 0.9);
+  box-shadow: 0 0 8px rgba(var(--puzzle-crystal-rgb), 0.5);
+  animation: pip-pulse 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes pip-pulse {
+  0%   { box-shadow: 0 0 4px rgba(var(--puzzle-crystal-rgb), 0.3); }
+  100% { box-shadow: 0 0 12px rgba(var(--puzzle-crystal-rgb), 0.7); }
+}
+
+.puzzle-nav-label {
+  font-family: var(--font-tech);
+  font-size: 0.6rem;
+  color: var(--text-dim);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+
+/* ----------------------------------------------------------
+   MAIN PUZZLE CARD
+   ---------------------------------------------------------- */
+
+.puzzle-page {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  max-width: 680px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 4rem 1.8rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+/* Crystal gem preview above the card */
+.puzzle-crystal-preview {
+  width: 56px;
+  height: 56px;
+  clip-path: polygon(50% 0%, 85% 25%, 85% 75%, 50% 100%, 15% 75%, 15% 25%);
+  background: rgba(255,255,255,0.05);
+  border: none;
+  margin-bottom: 1.8rem;
+  position: relative;
+  transition: background 1.2s ease, box-shadow 1.2s ease;
+  flex-shrink: 0;
+
+  /* Inactive / locked state by default */
+  box-shadow: none;
+  animation: crystal-preview-breathe 5s ease-in-out infinite alternate;
+}
+
+@keyframes crystal-preview-breathe {
+  0%   { filter: brightness(0.9) drop-shadow(0 0 4px rgba(255,255,255,0.05)); }
+  100% { filter: brightness(1.1) drop-shadow(0 0 10px rgba(255,255,255,0.12)); }
+}
+
+/* Crack overlay on the inactive gem */
+.puzzle-crystal-preview::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  clip-path: inherit;
+  background:
+    linear-gradient(135deg, transparent 40%, rgba(255,255,255,0.07) 41%, transparent 42%),
+    linear-gradient(45deg,  transparent 58%, rgba(255,255,255,0.05) 59%, transparent 60%);
+  transition: opacity 1s ease;
+}
+
+/* Restored state — set by JS after correct answer */
+.puzzle-crystal-preview.unlocked {
+  background: linear-gradient(
+    135deg,
+    rgba(var(--puzzle-crystal-rgb), 0.7) 0%,
+    rgba(var(--puzzle-crystal-rgb), 0.25) 60%,
+    rgba(255,255,255,0.1) 100%
+  );
+  box-shadow:
+    0 0 18px rgba(var(--puzzle-crystal-rgb), 0.6),
+    0 0 40px rgba(var(--puzzle-crystal-rgb), 0.25),
+    inset 0 0 12px rgba(255,255,255,0.15);
+  animation: crystal-glow-pulse 3s ease-in-out infinite alternate;
+}
+
+.puzzle-crystal-preview.unlocked::before {
+  opacity: 0; /* Hide cracks on restore */
+}
+
+@keyframes crystal-glow-pulse {
+  0%   { box-shadow: 0 0 15px rgba(var(--puzzle-crystal-rgb),0.5), 0 0 35px rgba(var(--puzzle-crystal-rgb),0.2); }
+  100% { box-shadow: 0 0 28px rgba(var(--puzzle-crystal-rgb),0.8), 0 0 60px rgba(var(--puzzle-crystal-rgb),0.35), inset 0 0 16px rgba(255,255,255,0.2); }
+}
+
+/* Crystal title */
+.puzzle-title {
+  font-family: var(--font-title);
+  font-size: clamp(1.4rem, 4vw, 2.2rem);
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  text-align: center;
+  margin-bottom: 0.3rem;
+  background: linear-gradient(135deg, #fff 30%, rgba(var(--puzzle-crystal-rgb), 0.6) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.puzzle-subtitle {
+  font-family: var(--font-tech);
+  font-size: 0.62rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(var(--puzzle-crystal-rgb), 0.7);
+  text-align: center;
+  margin-bottom: 2.5rem;
+}
+
+
+/* ----------------------------------------------------------
+   CLUE PANEL — the main prompt/question
+   ---------------------------------------------------------- */
+
+.puzzle-clue-panel {
+  width: 100%;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 18px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: var(--glass-shadow);
+  padding: 2rem 2.2rem;
+  margin-bottom: 2rem;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Coloured top accent stripe using the crystal's colour */
+.puzzle-clue-panel::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(var(--puzzle-crystal-rgb), 0.8),
+    transparent
+  );
+}
+
+.puzzle-clue-label {
+  font-family: var(--font-tech);
+  font-size: 0.6rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(var(--puzzle-crystal-rgb), 0.65);
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.puzzle-clue-label::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(var(--puzzle-crystal-rgb), 0.7);
+  box-shadow: 0 0 6px rgba(var(--puzzle-crystal-rgb), 0.5);
+  animation: pip-pulse 2s ease-in-out infinite alternate;
+}
+
+.puzzle-clue-text {
+  font-family: var(--font-body);
+  font-size: clamp(0.9rem, 2vw, 1.05rem);
+  font-weight: 300;
+  line-height: 1.85;
+  color: var(--text-muted);
+  font-style: italic;
+  letter-spacing: 0.02em;
+}
+
+
+/* ----------------------------------------------------------
+   PASSWORD INPUT AREA
+   ---------------------------------------------------------- */
+
+.puzzle-input-wrap {
+  width: 100%;
+  position: relative;
+  margin-bottom: 1.2rem;
+  transition: transform 0.15s ease;
+}
+
+/* Shake animation class toggled by JS on wrong answer */
+.puzzle-input-wrap.shake {
+  animation: input-shake 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes input-shake {
+  0%,  100% { transform: translateX(0); }
+  10%        { transform: translateX(-8px); }
+  30%        { transform: translateX(8px); }
+  50%        { transform: translateX(-6px); }
+  70%        { transform: translateX(6px); }
+  90%        { transform: translateX(-3px); }
+}
+
+.puzzle-input {
+  width: 100%;
+  background: rgba(8, 8, 22, 0.6);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  padding: 1rem 3.5rem 1rem 1.4rem;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  color: var(--text-main);
+  letter-spacing: 0.12em;
+  text-align: center;
+  outline: none;
+  transition:
+    border-color var(--transition-normal),
+    box-shadow   var(--transition-normal),
+    background   var(--transition-normal);
+  backdrop-filter: blur(8px);
+}
+
+.puzzle-input::placeholder {
+  color: var(--text-dim);
+  letter-spacing: 0.08em;
+  font-style: italic;
+  font-family: var(--font-body);
+}
+
+/* Default focus */
+.puzzle-input:focus {
+  border-color: rgba(var(--puzzle-crystal-rgb), 0.45);
+  box-shadow:
+    0 0 0 1px rgba(var(--puzzle-crystal-rgb), 0.15),
+    0 0 20px rgba(var(--puzzle-crystal-rgb), 0.08);
+  background: rgba(10, 10, 28, 0.75);
+}
+
+/* Error state — set by JS */
+.puzzle-input.error {
+  border-color: rgba(244, 63, 94, 0.55);
+  box-shadow:
+    0 0 0 1px rgba(244, 63, 94, 0.2),
+    0 0 18px rgba(244, 63, 94, 0.12);
+  animation: error-glow-fade 1.8s ease forwards;
+}
+
+@keyframes error-glow-fade {
+  0%   { box-shadow: 0 0 0 1px rgba(244,63,94,0.3), 0 0 25px rgba(244,63,94,0.2); }
+  100% { box-shadow: none; }
+}
+
+/* Unlocked / success state */
+.puzzle-input.unlocked {
+  border-color: rgba(16, 185, 129, 0.45);
+  box-shadow:
+    0 0 0 1px rgba(16,185,129,0.2),
+    0 0 20px rgba(16,185,129,0.12);
+  color: var(--color-restored);
+}
+
+/* Key icon inside the right edge of the field */
+.puzzle-input-icon {
+  position: absolute;
+  right: 1.1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-dim);
+  pointer-events: none;
+  transition: color var(--transition-normal);
+  font-size: 0.9rem;
+}
+
+.puzzle-input:focus ~ .puzzle-input-icon {
+  color: rgba(var(--puzzle-crystal-rgb), 0.6);
+}
+
+.puzzle-input.error ~ .puzzle-input-icon {
+  color: var(--color-corrupted);
+}
+
+.puzzle-input.unlocked ~ .puzzle-input-icon {
+  color: var(--color-restored);
+}
+
+
+/* ----------------------------------------------------------
+   FEEDBACK MESSAGES — inline, no alerts ever
+   ---------------------------------------------------------- */
+
+.puzzle-feedback {
+  min-height: 1.4rem;
+  margin-bottom: 1.2rem;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+  pointer-events: none;
+}
+
+.puzzle-feedback.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.puzzle-feedback.error-msg {
+  color: var(--color-corrupted);
+}
+
+.puzzle-feedback.success-msg {
+  color: var(--color-restored);
+  text-shadow: 0 0 10px rgba(16,185,129,0.4);
+}
+
+
+/* ----------------------------------------------------------
+   ACTION BUTTONS
+   ---------------------------------------------------------- */
+
+.puzzle-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+/* Submit — full-width variant of .glow-button */
+.puzzle-submit-btn {
+  width: 100%;
+  max-width: 360px;
+  padding: 1rem 2rem;
+  font-size: 0.82rem;
+}
+
+/* Hint toggle — minimal, text-only feel */
+.puzzle-hint-btn {
+  background: none;
+  border: none;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--text-dim);
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  padding: 0.4rem 0.8rem;
+  border-radius: 4px;
+  transition: color var(--transition-fast);
+  text-transform: uppercase;
+}
+
+.puzzle-hint-btn:hover {
+  color: rgba(var(--puzzle-crystal-rgb), 0.8);
+}
+
+/* Hint reveal area */
+.puzzle-hint-panel {
+  width: 100%;
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.55s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease;
+  opacity: 0;
+}
+
+.puzzle-hint-panel.open {
+  max-height: 200px;
+  opacity: 1;
+}
+
+.puzzle-hint-inner {
+  margin-top: 0.8rem;
+  padding: 1rem 1.4rem;
+  background: rgba(var(--puzzle-crystal-rgb), 0.04);
+  border: 1px solid rgba(var(--puzzle-crystal-rgb), 0.12);
+  border-radius: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  line-height: 1.7;
+  letter-spacing: 0.04em;
+}
+
+.puzzle-hint-inner::before {
+  content: '// hint ';
+  color: rgba(var(--puzzle-crystal-rgb), 0.5);
+  margin-right: 4px;
+}
+
+
+/* ----------------------------------------------------------
+   UNLOCK OVERLAY — fullscreen success reveal
+   ---------------------------------------------------------- */
+
+.puzzle-unlock-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  background: rgba(3, 3, 10, 0.0);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.8s ease, background 0.8s ease;
+}
+
+.puzzle-unlock-overlay.active {
+  pointer-events: all;
+  opacity: 1;
+  background: rgba(3, 3, 10, 0.92);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+/* Large unlock crystal gem in the centre */
+.unlock-gem {
+  width: 100px;
+  height: 100px;
+  clip-path: polygon(50% 0%, 85% 25%, 85% 75%, 50% 100%, 15% 75%, 15% 25%);
+  background: linear-gradient(
+    135deg,
+    rgba(var(--puzzle-crystal-rgb), 0.9) 0%,
+    rgba(var(--puzzle-crystal-rgb), 0.4) 60%,
+    rgba(255,255,255,0.15) 100%
+  );
+  box-shadow:
+    0 0 30px rgba(var(--puzzle-crystal-rgb), 0.7),
+    0 0 80px rgba(var(--puzzle-crystal-rgb), 0.35),
+    inset 0 0 20px rgba(255,255,255,0.2);
+  opacity: 0;
+  transform: scale(0.3) rotate(30deg);
+  transition:
+    opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.2s,
+    transform 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.2s;
+  animation: none;
+}
+
+.puzzle-unlock-overlay.active .unlock-gem {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+  animation: unlock-gem-spin 8s linear infinite;
+}
+
+@keyframes unlock-gem-spin {
+  0%   { filter: hue-rotate(0deg)   drop-shadow(0 0 18px rgba(var(--puzzle-crystal-rgb),0.6)); }
+  50%  { filter: hue-rotate(20deg)  drop-shadow(0 0 35px rgba(var(--puzzle-crystal-rgb),0.9)); }
+  100% { filter: hue-rotate(0deg)   drop-shadow(0 0 18px rgba(var(--puzzle-crystal-rgb),0.6)); }
+}
+
+/* ACCESS GRANTED text */
+.unlock-title {
+  font-family: var(--font-tech);
+  font-size: clamp(1.1rem, 4vw, 1.8rem);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--color-restored);
+  text-shadow: 0 0 12px rgba(16,185,129,0.6), 0 0 30px rgba(16,185,129,0.3);
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.7s ease 0.8s, transform 0.7s ease 0.8s;
+}
+
+.puzzle-unlock-overlay.active .unlock-title {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Memory fragment name beneath */
+.unlock-subtitle {
+  font-family: var(--font-title);
+  font-size: clamp(1rem, 3vw, 1.4rem);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.7s ease 1.1s, transform 0.7s ease 1.1s;
+}
+
+.puzzle-unlock-overlay.active .unlock-subtitle {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Redirect countdown */
+.unlock-redirect {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--text-dim);
+  letter-spacing: 0.1em;
+  opacity: 0;
+  transition: opacity 0.5s ease 1.6s;
+}
+
+.puzzle-unlock-overlay.active .unlock-redirect {
+  opacity: 1;
+}
+
+/* Particle burst ring */
+.unlock-burst {
+  position: absolute;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  border: 2px solid rgba(var(--puzzle-crystal-rgb), 0.4);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.puzzle-unlock-overlay.active .unlock-burst {
+  animation: burst-expand 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.4s forwards;
+}
+
+@keyframes burst-expand {
+  0%   { transform: scale(0.5); opacity: 0.8; }
+  100% { transform: scale(4);   opacity: 0;   }
+}
+
+.unlock-burst-2 {
+  animation-delay: 0.7s !important;
+}
+
+
+/* ----------------------------------------------------------
+   RESPONSIVE
+   ---------------------------------------------------------- */
+
+@media (max-width: 600px) {
+  .puzzle-nav {
+    padding: 1rem 1.2rem;
+  }
+
+  .puzzle-nav-progress-pips {
+    display: none; /* Too cramped on mobile — show label only */
+  }
+
+  .puzzle-clue-panel {
+    padding: 1.5rem 1.3rem;
+  }
+
+  .puzzle-page {
+    padding: 6rem 1rem 3rem;
+    justify-content: flex-start;
+    padding-top: 5rem;
+  }
+}
