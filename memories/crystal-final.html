@@ -112,7 +112,7 @@ But it will.`,
       coordinates: 'Wherever you are',
 
       /* No image yet */
-      imagePath: "images/start_image.jpg",
+      imagePath: "../images/start_image.jpg",
 
       /* Back to Memory Core */
       backUrl: '../index.html',
@@ -212,6 +212,14 @@ But it will.`,
       </div>
     </footer>
 
+    <!-- ── Final Chapter Trigger Button ────────────────────── -->
+    <div style="margin-top: 3rem; margin-bottom: 2rem; text-align: center;">
+      <button class="glow-button" id="start-final-transmission-btn"
+        style="padding: 1rem 2.5rem; font-size: 0.9rem; letter-spacing: 0.15em;">
+        PROCEED TO FINAL TRANSMISSION
+      </button>
+    </div>
+
   </main>
 
   <!-- ============================================================
@@ -220,6 +228,21 @@ But it will.`,
   <script src="../js/sound.js"></script>
   <script src="../js/particles.js"></script>
   <script src="../js/memory.js"></script>
+
+  <script>
+    document.getElementById('start-final-transmission-btn')?.addEventListener('click', () => {
+      if (window.SoundManager) window.SoundManager.playClick();
+      if (window.Router) {
+        window.Router.navigate('../index.html').then(() => {
+          setTimeout(() => {
+            if (window.FinalChapter) window.FinalChapter.trigger();
+          }, 300);
+        });
+      } else {
+        window.location.href = '../index.html';
+      }
+    });
+  </script>
 
 </body>
 

@@ -44,13 +44,20 @@ class EndingSequence {
       this.trigger();
     });
 
-    /* CTA: "OPEN FINAL MEMORY" — opens a final memory page (placeholder) */
-    if (this.ctaBtn) {
-      this.ctaBtn.addEventListener('click', () => this._openFinalMemory());
-      this.ctaBtn.addEventListener('mouseenter', () => {
-        if (window.SoundManager) window.SoundManager.playHover();
-      });
-    }
+    /* CTA: "OPEN FINAL MEMORY" — use event delegation so it works dynamically */
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('#ending-cta-btn');
+      if (btn) {
+        this._openFinalMemory();
+      }
+    });
+
+    document.addEventListener('mouseover', (e) => {
+      const btn = e.target.closest('#ending-cta-btn');
+      if (btn && window.SoundManager) {
+        window.SoundManager.playHover();
+      }
+    });
   }
 
   /* ── Main trigger ───────────────────────────────────── */
@@ -180,10 +187,11 @@ class EndingSequence {
   _openFinalMemory() {
     if (window.SoundManager) window.SoundManager.playClick();
 
-    /* Hand off to the Final Chapter controller which owns the
-       video → typewriter → re-encryption → restart sequence.    */
-    if (window.FinalChapter) {
-      window.FinalChapter.trigger();
+    /* 1. Navigate to the 13th Golden Memory Page (crystal-final.html) first */
+    if (window.Router) {
+      window.Router.navigate('memories/crystal-final.html');
+    } else {
+      window.location.href = 'memories/crystal-final.html';
     }
   }
 
